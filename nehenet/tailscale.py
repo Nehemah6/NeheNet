@@ -1,8 +1,11 @@
 """Duenner Umgang mit dem Programm tailscale. Jeder Aufruf hat eine Frist, nichts haengt stumm.
 Hier wird nur gelesen; was etwas aendert, steht in verbinden.py und laeuft ueber als_root()."""
 
+import datetime
+import getpass
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -68,8 +71,29 @@ class Tailscale:
         except subprocess.TimeoutExpired:
             raise Fehler("frist", "Das hat zu lange gedauert.", "Erneut versuchen; das Passwortfenster kann hinter anderen Fenstern liegen.") from None
         if e.returncode in (126, 127):
+            if noch := passwort_gesperrt():
+                raise Fehler("passwort_gesperrt", "Das System nimmt gerade kein Passwort an, auch nicht das richtige: Es gab zu viele falsche Versuche.", f"Etwa {noch} Minuten warten oder den Rechner neu starten, dann noch einmal.")
             raise Fehler("passwort_abgebrochen", "Ohne das Passwort deines Rechners geht dieser Schritt nicht.", "Noch einmal klicken und das Passwort eingeben.")
         return e
+
+
+def passwort_gesperrt(datei="/etc/security/faillock.conf"):
+    """Nach drei falschen Passwoertern sperrt pam_faillock den Benutzer fuer 10 Minuten und sagt es nirgends. Minuten bis zum Ende oder None."""
+    grenzen = {"deny": 3, "unlock_time": 600}
+    try:
+        with open(datei, encoding="utf-8") as f:
+            grenzen |= {n: int(w) for n, w in re.findall(r"^\s*(deny|unlock_time)\s*=\s*(\d+)", f.read(), re.M)}
+    except OSError:
+        pass
+    try:
+        text = subprocess.run(["faillock", "--user", getpass.getuser()], capture_output=True, text=True, errors="replace", timeout=3, stdin=subprocess.DEVNULL, env={**os.environ, "LC_ALL": "C"}).stdout
+        falsche = [datetime.datetime.fromisoformat(z) for z in re.findall(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) .*\bV\s*$", text, re.M)]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if not grenzen["deny"] or len(falsche) < grenzen["deny"]:
+        return None
+    rest = grenzen["unlock_time"] - (datetime.datetime.now() - max(falsche)).total_seconds()
+    return max(1, round(rest / 60 + 0.5)) if rest > 0 else None
 
 
 def ist_tailscale(adresse):

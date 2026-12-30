@@ -12,11 +12,11 @@ Item {
 		Hauptknopf { id: haupt; anchors { right: parent.right; bottom: parent.bottom } visible: !!sp.s?.knopf; aktiv: sp.s?.knopf?.aktiv ?? false; text: sp.s?.knopf?.name ?? ""; dreieck: sp.s?.knopf?.aktion === "spielen" && aktiv; onGeklickt: sp.druecke() }
 		Knopf { id: sehen; readonly property var n: Prog.stand?.nachsehen ?? {}; property bool aktuell: false; property int vorher: -1
 			anchors { right: haupt.left; rightMargin: 19; verticalCenter: haupt.verticalCenter } width: 66; height: 66; zeichen: "pfeile"; zeichenGroesse: 40; Accessible.name: "Nach Updates sehen"
-			enabled: Prog.verbindung.farbe === "gruen" && !n.laeuft; onGeklickt: { vorher = n.fertig ?? 0; Prog.tun("nachsehen") }
+			enabled: !n.laeuft; onGeklickt: { vorher = n.fertig ?? 0; Prog.tun("nachsehen") }
 			onNChanged: if (vorher >= 0 && !n.laeuft && n.fertig > vorher) { vorher = -1; aktuell = true; zeit.restart() }
 			Timer { id: zeit; interval: 3500; onTriggered: sehen.aktuell = false }
 			RotationAnimation on rotation { running: !!sehen.n.laeuft; from: 0; to: -360; duration: 1100; loops: Animation.Infinite; onStopped: sehen.rotation = 0 }
-			Schrift { visible: sehen.aktuell && sp.s?.zustand !== "update"; anchors { bottom: parent.top; bottomMargin: 8; horizontalCenter: parent.horizontalCenter } font.pixelSize: Stil.klein; text: "Alles aktuell" } }
+			Schrift { visible: sehen.aktuell && sp.s?.zustand !== "update"; anchors { bottom: parent.top; bottomMargin: 8; horizontalCenter: parent.horizontalCenter } font.pixelSize: Stil.klein; text: Prog.verbindung.farbe === "gruen" ? "Alles aktuell" : "Keine Verbindung zu den Spielen" } }
 		Knopf { id: regler; visible: !!sp.s?.fassung_da; anchors { right: sehen.left; rightMargin: 12; verticalCenter: sehen.verticalCenter } width: 46; height: 46; zeichen: "regler"; zeichenGroesse: 28
 			Accessible.name: "Spiel verwalten"; onGeklickt: Prog.zeige("spiel", { spiel: sp.s.id }) }
 		Knopf { visible: !!sp.s?.nebenknopf; anchors { right: haupt.right; bottom: haupt.top; bottomMargin: 12 } width: haupt.width; enabled: sp.s?.nebenknopf?.aktiv ?? false; text: (sp.s?.nebenknopf?.name ?? "") + (sp.s?.nebenknopf?.aktiv ? " (vorige Fassung)" : ""); onGeklickt: Prog.druecke(sp.s.nebenknopf, { spiel: sp.s.id }) }

@@ -7,16 +7,18 @@ haupt() {
 	QUELLE="${NEHENET_QUELLE:-$QUELLE}"
 	local merker="${NEHENET_KONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/nehenet}/programm" ort fehlt=() p
 	halt() { printf '\n%s\n' "$@" >&2; exit 1; }
+	# Nach drei falschen Passwoertern nimmt das System 10 Minuten lang auch das richtige nicht an und sagt es nicht
+	gesperrt() { [ "$(LC_ALL=C faillock --user "$(id -un)" 2>/dev/null | grep -c ' V *$')" -lt 3 ] || halt "Das System nimmt gerade kein Passwort an, auch nicht das richtige: Es gab zu viele falsche Versuche." "10 Minuten warten oder den Rechner neu starten, dann denselben Befehl noch einmal." "Beim Tippen des Passworts ist nichts zu sehen, das ist normal."; }
 	for p in python3 curl tar sha256sum; do command -v $p >/dev/null || fehlt+=($p); done
 	command -v qml6 >/dev/null || fehlt+=(qt6-declarative)
 	if [ ${#fehlt[@]} -gt 0 ]; then
 		fehlt=("${fehlt[@]/#python3/python}"); fehlt=("${fehlt[@]/#sha256sum/coreutils}")
 		local ja=n      # die Eingabe kommt vom Terminal, stdin ist dieses Skript
 		if command -v sudo >/dev/null && command -v pacman >/dev/null && { : </dev/tty; } 2>/dev/null; then
-			printf '\nFuer Nehe.net fehlt noch: %s\nJetzt installieren? Dafuer fragt das System nach deinem Passwort. [J/n] ' "${fehlt[*]}" >/dev/tty
+			printf '\nFuer Nehe.net fehlt noch: %s\nJetzt installieren? Dafuer fragt das System nach deinem Passwort (beim Tippen ist nichts zu sehen). [J/n] ' "${fehlt[*]}" >/dev/tty
 			read -r ja </dev/tty || ja=n
 		fi
-		case "$ja" in ""|[jJyY]*) sudo pacman -S --needed --noconfirm "${fehlt[@]}" </dev/tty || halt "Das Installieren hat nicht geklappt. Erst das System aktualisieren:  sudo pacman -Syu" "Danach denselben Befehl noch einmal starten." ;;
+		case "$ja" in ""|[jJyY]*) sudo pacman -S --needed --noconfirm "${fehlt[@]}" </dev/tty || { gesperrt; halt "Das Installieren hat nicht geklappt. Erst das System aktualisieren:  sudo pacman -Syu" "Danach denselben Befehl noch einmal starten."; } ;;
 			*) halt "Es fehlt noch: ${fehlt[*]}" "Installieren mit:  sudo pacman -S --needed ${fehlt[*]}" "Danach denselben Befehl noch einmal starten." ;;
 		esac
 	fi
