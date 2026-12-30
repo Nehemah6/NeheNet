@@ -1,3 +1,3 @@
 """Nehe.net: Spielestarter, alles ausser dem Fenster. Nur Standardbibliothek."""
 
-FASSUNG = "0.1.39"
+FASSUNG = "0.1.44"

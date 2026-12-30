@@ -5,6 +5,7 @@ getrennt wird nur, was dort steht. „zurueck“ ist das eigene Netz, das vorher
 Ausschalten raeumen ein Waechter (eigener Prozess) und eine systemd-Einheit des Benutzers auf:
   python3 -m nehenet --leitung wache | aufraeumen | trennen"""
 
+import fcntl
 import os
 import shutil
 import subprocess
@@ -86,12 +87,28 @@ def trenne(ts, nur_verwaist=False):
 
 def bewache(ts, pause=3, geduld=8):
     """Laeuft neben Nehe.net und trennt, wenn es weg ist. geduld: Zeit fuer einen Neustart mit neuer Fassung."""
+    with open(ablage.lauf() / "wache.sperre", "w") as sperre:
+        for versuch in range(6):      # nach einem Neustart wacht der vorige noch: einer genuegt. Warten, falls er gerade aufhoert
+            try:
+                fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return _wache(ts, pause, geduld)
+            except BlockingIOError:
+                time.sleep(geduld / 2)
+
+
+def _wache(ts, pause, geduld):
+    """Endet von selbst: beim normalen Schliessen, weil der Merkzettel weg ist, sonst nach dem Trennen, spaetestens nach zehn Versuchen."""
+    versuche = 0
     while (merk := lies()) is not None:
         if not _lebt(merk):
             time.sleep(geduld)
             merk = lies()
-            if merk is None or (not _lebt(merk) and trenne(ts, True)):
+            if merk is None:
                 return
+            if not _lebt(merk):
+                versuche += 1
+                if trenne(ts, True) or versuche >= 10:      # den Rest raeumt der naechste Start oder die systemd-Einheit auf
+                    return
         time.sleep(pause)
 
 

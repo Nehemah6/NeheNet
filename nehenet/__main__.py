@@ -157,6 +157,9 @@ def beginne():
     if ergebnis == NEUSTART and not selbst.programmordner():      # im Projektordner: gleich selbst noch einmal, mit dem jetzigen Stand der Dateien
         os.chdir(ablage.PROGRAMM)
         os.execv(sys.executable, [sys.executable, "-m", "nehenet", *sys.argv[1:]])
+    if ergebnis == NEUSTART and not (ziel := selbst.zielordner()).samefile(selbst.programmordner()):      # umgezogen: von dort weiter, sonst startete starter.py die alte Fassung
+        os.chdir(ziel)
+        os.execv(sys.executable, [sys.executable, str(ziel / "starter.py"), *sys.argv[1:]])
     return ergebnis
 
 

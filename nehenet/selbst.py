@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from . import FASSUNG, ablage, protokoll, pruefen
+from . import FASSUNG, ablage, eigenes, protokoll, pruefen
 from .fehler import Fehler
 
 HOECHSTENS = 50 * 1000 * 1000
@@ -28,7 +28,7 @@ INHALT = ("nehenet", "fenster", "starter.py")      # nie Freigaben/, docs/ oder 
 
 
 def quelle(einstellungen):
-    wert = einstellungen.hole("quelle")
+    wert = einstellungen.hole("quelle") or eigenes.hole("quelle")
     return wert.rstrip("/") if wert else None
 
 
@@ -67,6 +67,29 @@ def programmordner():
     """<Ordner>/programm, wenn diese Fassung von dort laeuft, sonst None (Projektordner)."""
     oben = ablage.PROGRAMM.parent
     return oben if (oben / "aktuell").is_file() and (oben / "starter.py").is_file() else None
+
+
+def zielordner():
+    """Wohin neue Fassungen gehoeren und woher neu gestartet wird: der gemerkte Ort. Nach einem Umzug laeuft diese Fassung bis zum Neustart noch vom alten."""
+    hier = programmordner()
+    if not hier:
+        return None
+    try:
+        dort = Path((ablage.konfig() / "programm").read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return hier
+    return dort if dort.is_absolute() and (dort / "starter.py").is_file() and (dort / "aktuell").is_file() else hier
+
+
+def altes_programm(gemerkt):
+    """Der verlassene Ordner nach einem Umzug: der gemerkte oder der, in den installieren.sh legt. None, solange noch von dort gelaufen wird."""
+    hier, ziel = programmordner(), zielordner()
+    if not hier or not hier.samefile(ziel):
+        return None
+    for ort in (gemerkt, ablage.daten() / "nehenet" / "programm"):
+        if ort and (Path(ort) / "starter.py").is_file() and (Path(ort) / "aktuell").is_file() and not Path(ort).samefile(hier):
+            return Path(ort)
+    return None
 
 
 def suche_neue(adresse):

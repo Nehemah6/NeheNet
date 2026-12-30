@@ -362,10 +362,8 @@ class Kern:
             self.spiele.raeume_eintraege()
             selbst.erneuere_eintrag()
             selbst.setze_favorit(self.e)
-            alt = self.e.hole("altes_programm")
-            if alt and selbst.programmordner() and not Path(alt).samefile(selbst.programmordner()):
+            if alt := selbst.altes_programm(self.e.hole("altes_programm")):
                 shutil.rmtree(alt, ignore_errors=True)
-            if alt:
                 self.e.setze(altes_programm=None)
         except (OSError, subprocess.SubprocessError):
             pass
@@ -382,7 +380,7 @@ class Kern:
                 self._selbst_dran.release()
 
     def _hole_programm(self):
-        quelle, ordner = selbst.quelle(self.e), selbst.programmordner()
+        quelle, ordner = selbst.quelle(self.e), selbst.zielordner()
         if not quelle or not ordner or self.programm["zustand"] == "neustart":
             return
         p = self.programm
