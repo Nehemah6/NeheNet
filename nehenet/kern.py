@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import FASSUNG, ablage, bericht, bestand, dienst, eigenes, einladen, freigeben, guete, laden, leitung, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
+from . import FASSUNG, ablage, bericht, bestand, dienst, eigenes, einladen, freigeben, guete, laden, leitung, pakete, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
 from .besitzer import Besitzer
 from .fehler import Angehalten, Fehler
 from .fern import Fern, Hier
@@ -887,6 +887,20 @@ class Kern:
         leitung.vergiss()
         self._hinten(verbinden.wechsle, self.ts, self.e.hole("profil_vorher"))
 
+    def tu_spiel_loeschen(self, daten):
+        """Alles auf einmal: Freigabe, Gepacktes und das hier Installierte."""
+        kennung = self._spiel(daten)
+        if self.spiele.laeuft(kennung):
+            raise Fehler("laeuft_schon", "Das Spiel läuft gerade.", "Erst beenden, dann löschen.")
+        if kennung in self.arbeiten:
+            raise Fehler("beschaeftigt", "An diesem Spiel wird gerade gearbeitet.", "Erst anhalten oder abwarten.")
+        if self.halle and self._dienstprogramm and self._dienstprogramm.laedt_jemand():
+            raise Fehler("laedt_jemand", "Gerade lädt jemand etwas von dir.", "Abwarten, dann löschen.")
+        antwort = self._als_besitzer("spiel_loeschen", daten)
+        if self.spiele.ordner(kennung):
+            self._reihe_ein(kennung, Arbeit("entfernen"))
+        return antwort
+
     def tu_abmelden(self, daten):
         if self.halle:
             raise Fehler("hauptrechner", "Dieser Rechner stellt die Spiele bereit und bleibt angemeldet.")
@@ -974,8 +988,13 @@ class Kern:
         if a and a.art != "entfernen":
             a.anhalten()
 
+    def tu_pakete_installieren(self, daten):
+        return {"pakete": pakete.installiere(self.ts)}
+
     def tu_spielen(self, daten):
         kennung = self._spiel(daten)
+        if not daten.get("trotzdem"):
+            pakete.pruefe()
         if self._ist_hier(kennung) and not self.halle.aktuell(kennung):
             p = starte_aus_paket(self.spiele, self.halle, kennung)
         else:

@@ -78,6 +78,28 @@ def gepackt_loeschen(halle, daten):
     return {"fassung": alle[0]["fassung"]}
 
 
+def spiel_loeschen(halle, daten):
+    """Freigabe, alle gepackten Fassungen und der Paketordner. Projekt, Spielstaende und das bei anderen Installierte bleiben."""
+    kennung = daten.get("spiel")
+    with ablage.sperre(halle.spiel(kennung)):
+        ordner = paketordner(halle, kennung)
+        if ordner and _benutzt(ordner):
+            raise Fehler("laeuft_schon", "Das gepackte Spiel läuft gerade.", "Erst beenden, dann löschen.")
+        (halle.ordner / kennung / "aktuell").unlink(missing_ok=True)      # zuerst: Ab hier laedt niemand mehr
+        for datei in (halle.ordner / kennung / "fassungen").glob("[!.]*.json"):
+            datei.unlink()
+        halle.vergiss_werkbank()
+        halle.aufraeumen(kennung)
+        if ordner:
+            shutil.rmtree(ordner)
+    with ablage.sperre(halle.ordner):
+        alle = halle.personen()
+        for p in alle:
+            p["spiele"] = [s for s in p["spiele"] if s != kennung]
+        ablage.schreib_json(halle.ordner / "personen.json", {"format": 1, "personen": alle}, 0o600)
+    return {}
+
+
 def sperren(halle, daten):
     with ablage.sperre(halle.spiel(daten.get("spiel"))):
         (halle.ordner / daten["spiel"] / "aktuell").unlink(missing_ok=True)
@@ -181,4 +203,4 @@ def bereich(halle):
     return {"spiele": spiele, "personen": _personen(halle), "unbekannt": halle.unbekannte(), "ausgeblendet": halle.unbekannte(True)}
 
 
-AKTIONEN = {"freigeben": freigeben, "gepackt_loeschen": gepackt_loeschen, "sperren": sperren, "person_speichern": person_speichern, "person_loeschen": person_loeschen, "geraet_ausblenden": geraet_ausblenden}
+AKTIONEN = {"freigeben": freigeben, "gepackt_loeschen": gepackt_loeschen, "spiel_loeschen": spiel_loeschen, "sperren": sperren, "person_speichern": person_speichern, "person_loeschen": person_loeschen, "geraet_ausblenden": geraet_ausblenden}

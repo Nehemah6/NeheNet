@@ -35,7 +35,7 @@ QtObject {
 		const x = new XMLHttpRequest()
 		x.onreadystatechange = () => { if (x.readyState !== XMLHttpRequest.DONE) return
 			let a; try { a = JSON.parse(x.responseText) } catch (e) { a = { ok: false, code: "keine_antwort", text: Texte.keineAntwort, schritt: "" } }
-			if (danach) danach(a); else if (!a.ok) p.zeige("hinweis", a) }
+			if (danach) danach(a); else if (!a.ok) p.zeige(a.code === "pakete_fehlen" ? "pakete" : "hinweis", Object.assign({}, daten ?? {}, a)) }
 		x.open("POST", p.adresse + "/tun/" + aktion); x.setRequestHeader("X-Nehenet-Wort", p.wort); x.setRequestHeader("Content-Type", "application/json"); x.send(JSON.stringify(daten ?? {}))
 	}
 	function tutorialStart() { dialog = ""; tutorialZu = false; tun("tutorial_gesehen", { nochmal: true }) }

@@ -234,6 +234,8 @@ class Beispiel:
             an = daten.get("geraet") != "nBeispiel3"
             antwort["guete"] = {"online": an, "ping": 24 if an else None, "weg": "direkt" if an else None, "urteil": "sehr gut" if an else None, "tempo": 11 * MB if an else None,
                                 "von": 19, "bis": 31, "verloren": 0, "server": None, "gesendet": 7 * GB, "ip": "100.64.0.1", "eigene_ip": "100.64.0.2", "ueber": "192.0.2.7"}
+        elif aktion == "spielen" and self.lage == "erster" and not daten.get("trotzdem"):
+            return {"ok": False, "code": "pakete_fehlen", "text": "Zum Spielen fehlt auf diesem Rechner noch der Grafiktreiber: vulkan-radeon.", "schritt": "Auf „Jetzt installieren“ klicken.", "pakete": ["vulkan-radeon"]}
         elif aktion == "bericht":
             antwort.update(kurz="```\nNehe.net 0.1.0: Beispielbericht\nHängt bei: Rechner gefunden\n```", voll="Beispielbericht\n")
         elif aktion == "bericht_speichern":

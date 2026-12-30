@@ -69,7 +69,7 @@ Window {
 			Schrift { anchors { right: parent.right; rightMargin: Stil.rand + 18; bottom: parent.bottom; bottomMargin: 10 } font.pixelSize: 12; color: Stil.textLeise; text: Prog.stand?.programm?.fassung ?? "" }
 		}
 		Loader { id: dl; anchors.fill: parent; focus: true; active: Prog.dialog !== ""
-			source: ({ verbindung: "DlgVerbindung.qml", einstellungen: "DlgEinstellungen.qml", spiel: "DlgSpiel.qml", ordner: "DlgOrdner.qml", erster: "DlgErster.qml", frage: "DlgFrage.qml", hinweis: "DlgHinweis.qml", bericht: "DlgBericht.qml", besitzer: "DlgBesitzer.qml", freigeben: "DlgFreigeben.qml", person: "DlgPerson.qml", einladen: "DlgEinladen.qml", editor: "DlgEditor.qml", anmelden: "DlgAnmelden.qml", reste: "DlgReste.qml", speicher: "DlgSpeicher.qml" })[Prog.dialog] ?? ""
+			source: ({ verbindung: "DlgVerbindung.qml", einstellungen: "DlgEinstellungen.qml", spiel: "DlgSpiel.qml", ordner: "DlgOrdner.qml", erster: "DlgErster.qml", frage: "DlgFrage.qml", hinweis: "DlgHinweis.qml", bericht: "DlgBericht.qml", besitzer: "DlgBesitzer.qml", freigeben: "DlgFreigeben.qml", person: "DlgPerson.qml", einladen: "DlgEinladen.qml", editor: "DlgEditor.qml", anmelden: "DlgAnmelden.qml", reste: "DlgReste.qml", speicher: "DlgSpeicher.qml", loeschen: "DlgLoeschen.qml", pakete: "DlgPakete.qml" })[Prog.dialog] ?? ""
 			onLoaded: item.forceActiveFocus() }
 		Connections { target: dl.item; ignoreUnknownSignals: true; function onGeschlossen() { Prog.dialog = "" } }
 		Tutorial { id: tutorial; anchors.fill: parent; ziel: seite.hauptknopf; spiel: w.spiel; entwickler: w.entwickler }

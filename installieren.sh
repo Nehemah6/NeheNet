@@ -11,7 +11,14 @@ haupt() {
 	command -v qml6 >/dev/null || fehlt+=(qt6-declarative)
 	if [ ${#fehlt[@]} -gt 0 ]; then
 		fehlt=("${fehlt[@]/#python3/python}"); fehlt=("${fehlt[@]/#sha256sum/coreutils}")
-		halt "Es fehlt noch: ${fehlt[*]}" "Installieren mit:  sudo pacman -S --needed ${fehlt[*]}" "Danach denselben Befehl noch einmal starten."
+		local ja=n      # die Eingabe kommt vom Terminal, stdin ist dieses Skript
+		if command -v sudo >/dev/null && command -v pacman >/dev/null && { : </dev/tty; } 2>/dev/null; then
+			printf '\nFuer Nehe.net fehlt noch: %s\nJetzt installieren? Dafuer fragt das System nach deinem Passwort. [J/n] ' "${fehlt[*]}" >/dev/tty
+			read -r ja </dev/tty || ja=n
+		fi
+		case "$ja" in ""|[jJyY]*) sudo pacman -S --needed --noconfirm "${fehlt[@]}" </dev/tty || halt "Das Installieren hat nicht geklappt. Erst das System aktualisieren:  sudo pacman -Syu" "Danach denselben Befehl noch einmal starten." ;;
+			*) halt "Es fehlt noch: ${fehlt[*]}" "Installieren mit:  sudo pacman -S --needed ${fehlt[*]}" "Danach denselben Befehl noch einmal starten." ;;
+		esac
 	fi
 	python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || halt "Nehe.net braucht Python 3.12 oder neuer. Bitte erst das System aktualisieren:  sudo pacman -Syu"
 
