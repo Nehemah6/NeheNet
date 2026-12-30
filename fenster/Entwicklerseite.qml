@@ -86,9 +86,16 @@ Item {
 				Knopf { id: mehr; text: "Mehr …"; onGeklickt: Prog.zeige("besitzer") } } }
 		Item { x: unten.halb + 30; width: unten.halb; height: parent.height
 			Ueberschrift { width: parent.width; text: "Verteilen" }
-			Schrift { y: 40; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: Stil.klein; color: e.w?.packen?.ergebnis?.ok === false ? Stil.fehler : Stil.textLeise
-				text: e.w?.packen?.laeuft ? "Packt … " + (e.w.packen.zeile ?? "") : e.w?.packen?.ergebnis?.ok === false ? Texte.warnzeichen + "Packen gescheitert: " + e.w.packen.ergebnis.text
-					: !e.v ? "Noch nicht gepackt" : "Gepackt " + Texte.nummer(e.v.version, e.v.gepackt) + (e.gleich ? " · alle haben das" : e.v.freigegeben ? " · freigegeben " + Texte.nummer(e.v.version_frei, e.v.freigegeben) + " · Update " + Texte.menge(e.v.laden_update) : " · noch nicht freigegeben") + " · " + Texte.menge(e.v.groesse) }
+			Schrift { y: 40; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: e.w?.packen?.laeuft ? 1 : 2; elide: Text.ElideRight; font.pixelSize: Stil.klein; color: e.w?.packen?.ergebnis?.ok === false ? Stil.fehler : Stil.textLeise
+				text: e.w?.packen?.laeuft ? packt.text : e.w?.packen?.ergebnis?.ok === false ? Texte.warnzeichen + "Packen gescheitert: " + e.w.packen.ergebnis.text
+					: !e.v ? "Noch nicht gepackt" : "Gepackt " + Texte.nummer(e.v.version, e.v.gepackt) + (e.v.version ? " (" + Texte.fassung(e.v.gepackt) + ")" : "") + (e.w?.version && e.w.version !== e.v.version ? " · im Projekt " + e.w.version : "") + (e.gleich ? " · alle haben das" : e.v.freigegeben ? " · freigegeben " + Texte.nummer(e.v.version_frei, e.v.freigegeben) + " · Update " + Texte.menge(e.v.laden_update) : " · noch nicht freigegeben") + " · " + Texte.menge(e.v.groesse) }
+			// Anteil aus der Dauer der letzten Laeufe; ohne sie nur die vergangene Zeit
+			Balken { id: packt; y: 68; width: parent.width; visible: !!p?.laeuft && !p.wartet && p.dauer > 0; anteil: visible ? Math.min(0.97, vergangen / p.dauer) : 0
+				readonly property var p: e.w?.packen
+				property real jetzt: 0
+				readonly property real vergangen: p?.seit ? Math.max(0, jetzt - p.seit) : 0
+				readonly property string text: p?.wartet ? "Wartet in der Schlange … " + (p.zeile ?? "") : !(p?.dauer > 0) ? "Packt seit " + Texte.dauer(vergangen) : vergangen < p.dauer ? "Packt, " + Texte.rest(p.dauer - vergangen) : "Packt seit " + Texte.dauer(vergangen) + ", länger als sonst"
+				Timer { running: !!packt.p?.laeuft; interval: 1000; repeat: true; triggeredOnStart: true; onTriggered: packt.jetzt = Date.now() / 1000 } }
 			Column { anchors.bottom: parent.bottom; spacing: 6; width: parent.width - spielen.width - 26
 				Row { width: parent.width; spacing: 6
 					Knopf { width: parent.width - (weg.visible ? weg.width + 6 : 0); visible: !!e.w?.packen; enabled: !e.w?.packen?.laeuft; text: e.w?.packen?.laeuft ? "Packt …" : "Packen"; onGeklickt: Prog.frageNach(e.s.name + " packen?", "Das dauert lange und läuft im Hintergrund durch die Warteschlange. Freigegeben wird dabei nichts.", "Packen", () => Prog.tun("packen", { spiel: e.s.id })) }

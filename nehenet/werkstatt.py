@@ -3,9 +3,11 @@ Weiteres steht in seiner nehenet.json: "kacheln": [{"id", "name", "text", "symbo
 Uebersetzen und Packen laufen immer durch die Warteschlange des Besitzers, wenn eine eingetragen ist (eigenes.py)."""
 
 import re
+import statistics
+import time
 from pathlib import Path
 
-from . import eigenes
+from . import ablage, eigenes
 
 
 def beschreibung_ohne_datei(uproject):
@@ -68,6 +70,41 @@ def lauf(projekt, was):
     if not datei.is_file():
         return None
     return _skript(projekt, "packen.sh") if was == "packen" else [str(datei)]
+
+
+def packstand(datei, gestartet):
+    """Wartet der Lauf noch in der Schlange, oder seit wann (Sekunden seit 1970) rechnet er? Die Schlange meldet „Auftrag N: …“ und
+    danach „[14:25:52] rechnet“; die Ausgabe von packen.sh selbst kommt erst am Ende, darum wird die Zeit geschaetzt."""
+    try:
+        with open(datei, encoding="utf-8", errors="replace") as f:
+            kopf = f.read(4000)
+    except OSError:
+        kopf = ""
+    if m := re.search(r"^\[(\d\d:\d\d:\d\d)\] rechnet", kopf, re.M):
+        jetzt = time.time()
+        seit = time.mktime(time.strptime(time.strftime("%Y-%m-%d ", time.localtime(jetzt)) + m[1], "%Y-%m-%d %H:%M:%S"))
+        return {"wartet": False, "seit": seit if seit <= jetzt + 5 else seit - 86400, "zeile": ""}
+    wartet = bool(re.match(r"Auftrag \d+", kopf))
+    return {"wartet": wartet, "seit": None if wartet else gestartet, "zeile": re.sub(r"^\[[\d:]+\] ", "", letzte_zeile(datei)) if wartet else ""}
+
+
+def packdauer(kennung):
+    """Mittlere Dauer der letzten gelungenen Laeufe in Sekunden oder None."""
+    zeiten = _packzeiten().get(kennung)
+    return statistics.median(zeiten) if zeiten else None
+
+
+def merke_packdauer(kennung, sekunden):
+    alle = _packzeiten()
+    ablage.schreib_json(ablage.zustand() / "packzeiten.json", {**alle, kennung: [*alle.get(kennung, []), round(sekunden, 1)][-3:]})
+
+
+def _packzeiten():
+    try:
+        alle = ablage.lies_json(ablage.zustand() / "packzeiten.json", {})
+    except (OSError, ValueError):
+        return {}
+    return alle if isinstance(alle, dict) else {}
 
 
 def letzte_zeile(datei):

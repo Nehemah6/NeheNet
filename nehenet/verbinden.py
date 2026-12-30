@@ -66,9 +66,10 @@ def schreib_einladung(schluessel, rechner, befehl):
         raise Fehler("schluessel_fehlt", "Das ist kein Einmalschlüssel, er beginnt mit tskey-auth-.", "Auf der Tailscale-Seite einen neuen erzeugen und kopieren.")
     if not rechner:
         raise Fehler("rechner_fehlt", "Der eigene Rechnername ist nicht bekannt.", "Erst Tailscale auf diesem Rechner anmelden.")
-    start = f"1. Diesen Befehl im Terminal ausführen:\n```\n{befehl}\n```\n" if befehl else "1. Nehe.net öffnen.\n"
-    return (f"**Einladung zu Nehe.net**\n{start}2. Diese ganze Nachricht kopieren und in Nehe.net einfügen.\n"
-            f"Rechner: `{rechner}`\nSchlüssel: `{schluessel}`\nPrüfzahl: {pruefzahl(schluessel)}\nDer Schlüssel gilt einmal und nur kurz. Bitte nicht weitergeben.")
+    # reiner Text: Discord wandelt Sternchen, Backticks und "1." um, beim Kopieren fehlen sie dann
+    start = f"Schritt 1: Diesen Befehl im Terminal ausführen:\n\n{befehl}\n\n" if befehl else "Schritt 1: Nehe.net öffnen.\n\n"
+    return (f"Einladung zu Nehe.net\n\n{start}Schritt 2: Diese ganze Nachricht kopieren und in Nehe.net einfügen.\n\n"
+            f"Rechner:\n{rechner}\n\nSchlüssel:\n{schluessel}\n\nPrüfzahl: {pruefzahl(schluessel)}\n\nDer Schlüssel gilt einmal und nur kurz. Bitte nicht weitergeben.")
 
 
 REGELSEITE = "https://console.tailscale.com/admin/acls/file"
@@ -337,6 +338,13 @@ def melde_an(tailscale, schluessel, einstellungen, hosts=None):
         alt = einstellungen.hole("profil_vorher")
     elif namen.get(alt) == namen.get(neu):      # dasselbe Netz mit einer frueheren Einladung, kein eigenes zum Zurueckwechseln
         alt = None
+    frueher = einstellungen.hole("profil_nehenet")
+    if frueher and neu and frueher != neu and frueher in namen and namen[frueher] == namen.get(neu):      # nur das selbst angelegte, nie ein eigenes des Benutzers
+        try:
+            if (e := tailscale.rufe("switch", "remove", frueher, frist=15)).returncode:
+                protokoll.sag(f"Altes Profil bleibt: {(e.stdout + e.stderr).strip()[-200:]}")
+        except Fehler as f:
+            protokoll.sag(f"Altes Profil bleibt: {f.code}")
     einstellungen.setze(profil_nehenet=neu, profil_vorher=alt,
                         bediener=True if "== bediener" in vorher else None)
 

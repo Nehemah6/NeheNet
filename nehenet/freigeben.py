@@ -163,6 +163,31 @@ def merke_unbekannt(halle, geraet, name, kennzeichen):
         ablage.schreib_json(halle.ordner / "unbekannt.json", liste[-50:], 0o600)
 
 
+def geraet_streichen(halle, geraet):
+    """Aus Person, wartenden Geraeten und Staenden; die Person bleibt mit Namen und Spielen. Gibt ihre Kennung oder None."""
+    with ablage.sperre(halle.ordner):
+        alle, liste = halle.personen(), ablage.lies_json(halle.ordner / "unbekannt.json", [])
+        person = next((p for p in alle if any(g["id"] == geraet for g in p["geraete"])), None)
+        if person:
+            person["geraete"] = [g for g in person["geraete"] if g["id"] != geraet]
+            ablage.schreib_json(halle.ordner / "personen.json", {"format": 1, "personen": alle}, 0o600)
+        if any(u["id"] == geraet for u in liste):
+            ablage.schreib_json(halle.ordner / "unbekannt.json", [u for u in liste if u["id"] != geraet], 0o600)
+        staende = ablage.lies_json(halle.ordner / "staende.json", {}) or {}
+        if staende.pop(geraet, None) is not None:
+            ablage.schreib_json(halle.ordner / "staende.json", staende, 0o600)
+    return person and person["id"]
+
+
+def geraet_zurueck(halle, geraet, kennung):
+    with ablage.sperre(halle.ordner):
+        alle = halle.personen()
+        person = next((p for p in alle if p["id"] == kennung), None)
+        if person and not any(g["id"] == geraet["id"] for p in alle for g in p["geraete"]):
+            person["geraete"].append({"id": geraet["id"], "name": geraet["name"]})
+            ablage.schreib_json(halle.ordner / "personen.json", {"format": 1, "personen": alle}, 0o600)
+
+
 def merke_stand(halle, geraet, da):
     with ablage.sperre(halle.ordner):
         alle = ablage.lies_json(halle.ordner / "staende.json", {}) or {}

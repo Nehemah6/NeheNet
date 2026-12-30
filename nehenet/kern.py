@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import FASSUNG, ablage, bericht, bestand, dienst, eigenes, einladen, freigeben, guete, laden, leitung, pakete, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
+from . import FASSUNG, ablage, aufnehmen, bericht, bestand, dienst, eigenes, einladen, freigeben, guete, laden, leitung, pakete, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
 from .besitzer import Besitzer
 from .fehler import Angehalten, Fehler
 from .fern import Fern, Hier
@@ -348,6 +348,7 @@ class Kern:
             werkzeuge = {d.stem for art in ("editor", "kachel") for d in ablage.zustand().glob(art + "-*.json")}      # stehen auch in prozesse, sind aber keine Spiele
             laufend = {("laeuft", k) for k in {*self.spiele.alle(), *self.spiele.prozesse} - werkzeuge if self.spiele.laeuft(k, self._ort(k))}
             laufend |= {("editor", k) for k in werkzeuge if self._editor_nummer(k)}
+            laufend |= {("packt", f"{k} {self._packstand(k)}") for art, k in laufend if art == "editor" and k.startswith("kachel-") and k.endswith("-packen")}      # neue Meldung der Schlange
             for k in self.spiele.alle():
                 try:
                     self.spiele.pruefe_platte(k)
@@ -623,9 +624,25 @@ class Kern:
             schluessel = f"kachel-{kennung}-{was}"
             laeuft = bool(self._editor_nummer(schluessel))
             teile[was] = {"laeuft": laeuft, "ergebnis": self._laeufe.get(schluessel),
-                          "zeile": werkstatt.letzte_zeile(ablage.zustand() / f"{schluessel}.txt") if laeuft and was == "packen" else None} if werkstatt.lauf(projekt, was) else None
+                          "zeile": None} if werkstatt.lauf(projekt, was) else None
+            if was == "packen" and teile[was]:
+                teile[was].update(wartet=False, seit=None, dauer=None)
+                if laeuft:
+                    teile[was].update(self._packstand(schluessel), dauer=werkstatt.packdauer(kennung))
         teile["gepackt"] = {"laeuft": bool(self._editor_nummer(f"kachel-{kennung}-gepackt"))}
-        return {"kacheln": aus, **teile}
+        try:
+            version = aufnehmen.version(b or {}, projekt)
+        except Fehler:
+            version = None
+        return {"kacheln": aus, "version": version, **teile}
+
+    @staticmethod
+    def _packstand(schluessel):
+        try:
+            gestartet = (ablage.zustand() / f"{schluessel}.json").stat().st_mtime
+        except OSError:
+            gestartet = None
+        return werkstatt.packstand(ablage.zustand() / f"{schluessel}.txt", gestartet)
 
     def _editor_nummer(self, schluessel):
         """Prozessnummer des laufenden Editors oder None; er laeuft weiter, wenn Nehe.net zugeht, darum steht sie in einer Datei."""
@@ -907,9 +924,24 @@ class Kern:
         self._beigetreten = (None, 0)
 
         def alles():
-            leitung.vergiss()
-            verbinden.melde_ab(self.ts, self.e)
+            gesagt = self._sag_ab()
+            try:
+                leitung.vergiss()
+                verbinden.melde_ab(self.ts, self.e)
+            except Exception:
+                if gesagt:
+                    self._sag_ab(zurueck=True)
+                raise
         self._hinten(alles)
+
+    def _sag_ab(self, zurueck=False):
+        """Sagt dem Gastgeber, dass dieses Geraet geht, damit es bei ihm nicht stehen bleibt. Ist er aus, geht das Abmelden trotzdem."""
+        try:
+            self.fern().json("/abmelden", {"zurueck": zurueck}, frist=4)
+            return True
+        except Fehler as f:
+            protokoll.sag(f"Abmelden beim Gastgeber: {f.code}")
+            return False
 
     def tu_geraet_melden(self, daten):
         """Meldung des Systems, falls das Fenster gerade nicht vorn ist."""
@@ -1329,6 +1361,8 @@ class Kern:
 
         def zusehen():
             wert = p.wait() if lauf else spiele.bald_beendet(p)
+            if was == "packen" and not wert and (seit := self._packstand(schluessel)["seit"]):
+                werkstatt.merke_packdauer(kennung, time.time() - seit)
             if lauf:
                 self._laeufe[schluessel] = {"ok": not wert, "text": ("Fertig" if was != "einbauen" else werkstatt.letzte_zeile(ablage.zustand() / f"{schluessel}.txt") or "Fertig") if not wert else werkstatt.letzte_zeile(ablage.zustand() / f"{schluessel}.txt") or f"Code {wert}"}
                 self.aendern()

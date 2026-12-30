@@ -8,7 +8,7 @@ import zlib
 from . import eigenes
 from .spiele import sortiert, umgeordnet
 
-LAGEN = ("erster", "neu", "bereit", "laedt", "angehalten", "update", "falsches_netz", "rechner_aus", "fehler", "eng", "freischalten", "tutorial", "besitzer", "entwickler", "einrichten", "regel")
+LAGEN = ("erster", "neu", "bereit", "laedt", "angehalten", "update", "falsches_netz", "rechner_aus", "fehler", "eng", "freischalten", "tutorial", "besitzer", "entwickler", "packt", "einrichten", "regel")
 SYMBOL, BILD = eigenes.pfad("beispielsymbol"), eigenes.pfad("beispielbild")      # nur beim Besitzer da, sonst ein Farbverlauf
 GB = 1000 ** 3
 MB = 1000 ** 2
@@ -114,10 +114,10 @@ def _bereich():
 def _werkstatt():
     def k(kennung, name, text, **mehr):
         return {"id": kennung, "name": name, "text": text, "art": "programm", "editor": None, "fehlt": False, "versteckt": False, "symbol": None, "laeuft": False, "ergebnis": None, **mehr}
-    return {"kacheln": [k("unreal", "Unreal", "Projekt öffnen"), k("editor-karten", "Karteneditor", "Gefechtskarten", art="editor", editor="karten", laeuft=True),
+    return {"version": "0.1.7", "kacheln": [k("unreal", "Unreal", "Projekt öffnen"), k("editor-karten", "Karteneditor", "Gefechtskarten", art="editor", editor="karten", laeuft=True),
                         k("weltkarte", "Weltkarte", "Spiel dort starten", fehlt=True), k("bauen", "Bauen", "Code übersetzen", art="lauf", ergebnis={"ok": True, "text": "Fertig"}),
                         k("einbauen", "Einbauen", "Neues ins Spiel bringen", art="lauf"), k("werkbank", "Werkbank", "Modelle und Klänge"), k("speicher", "Speicher", "Platz schaffen", art="seite"), k("ordner", "Ordner", "Projektordner", art="ordner"), k("alt", "Altes", "selten", versteckt=True)],
-            "spielen": {"laeuft": False, "ergebnis": None, "zeile": None}, "packen": {"laeuft": False, "ergebnis": None, "zeile": None}, "gepackt": {"laeuft": False}}
+            "spielen": {"laeuft": False, "ergebnis": None, "zeile": None}, "packen": {"laeuft": False, "ergebnis": None, "zeile": None, "wartet": False, "seit": None, "dauer": None}, "gepackt": {"laeuft": False}}
 
 
 class Beispiel:
@@ -175,7 +175,7 @@ class Beispiel:
         elif lage == "einrichten":
             v, spiele = _verbindung("getrennt"), []
             besitzer = {"hier": False, "angemeldet": False, "einrichten_moeglich": True, "warten": 0, "bereich": None, "regel": None, "einrichten_jetzt": True}
-        elif lage in ("besitzer", "entwickler", "regel"):
+        elif lage in ("besitzer", "entwickler", "packt", "regel"):
             v = _verbindung("hauptrechner")
             s.update(quelle="paketordner", freigegeben=lage != "regel", oeffentlich=lage != "regel", fassung_gepackt="202612301200", version_gepackt="0.1.1", fassung_da="202612290900", version_da="0.1.0", fassung_neu="202612290900", ordner="/home/beispiel/Nehe.net/Bibliothek/nordwind",
                      editoren=[{"id": "karten", "name": "Karteneditor", "bild": None, "laeuft": False,
@@ -183,6 +183,10 @@ class Beispiel:
             s["werkstatt"] = _werkstatt()
             for kennung, name, quelle in (("hafenstadt", "Hafenstadt", "projekt"), ("werkhalle", "Werkhalle", "projekt"), ("oberflaechen", "Skizzen", "app")):
                 spiele = [x for x in spiele if x["id"] != kennung] + [_spiel(kennung, name, "#3a6a8a", quelle=quelle, zustand="app" if quelle == "app" else "nur_editoren", knopf=None, fassung_da=None, version_da=None, werkstatt=_werkstatt())]
+            if lage == "packt":
+                for x in spiele:
+                    if x["werkstatt"]:
+                        x["werkstatt"]["packen"].update(laeuft=True, seit=time.time() - 400, dauer=1000)
             besitzer = {"hier": True, "angemeldet": True, "einrichten_moeglich": False, "warten": 0, "bereich": _bereich(), "einrichten_jetzt": False, "einladen_selbst": lage != "regel",
                         "regel": {"adresse": "100.64.0.1", "bestaetigt": None if lage == "regel" else "100.64.0.1"}}
         for eintrag in spiele:
@@ -194,7 +198,7 @@ class Beispiel:
         return {
             "format": 1, "nummer": self._nummer, "beispiel": lage, "erster_start": lage == "erster", "nach_vorn": 0, "auswahl": None,
             "tutorial": lage in ("neu", "freischalten", "tutorial", "einrichten", "regel"), "nachsehen": {"laeuft": False, "fertig": self._nummer}, "offenhalten": {"spiel": False, "laedt_jemand": False},
-            "leiste": None, "ansicht": self.ansicht or ("entwickler" if lage == "entwickler" else "spiel"),
+            "leiste": None, "ansicht": self.ansicht or ("entwickler" if lage in ("entwickler", "packt") else "spiel"),
             "programm": {"fassung": "0.1.0", "zustand": "aktuell", "neue_fassung": None, "anteil": None, "text": None},
             "ordner": {"nehenet": None if lage == "erster" else "/home/beispiel/Nehe.net", "games": "/home/beispiel/Nehe.net/Bibliothek",
                        "vorschlag": "/home/beispiel/Nehe.net",

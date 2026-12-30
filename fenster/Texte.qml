@@ -43,5 +43,6 @@ QtObject {
 	function menge(b) { if (b === null || b === undefined) return "?"; const k = b >= 1e9 ? [b / 1e9, 1, "GB"] : b >= 1e6 ? [b / 1e6, 0, "MB"] : [Math.ceil(b / 1e3), 0, "KB"]; return k[0].toFixed(k[1]).replace(".", ",") + " " + k[2] }
 	function tempo(b) { return (b / 1e6).toFixed(1).replace(".", ",") + " MB/s" }
 	function rest(s) { return s < 60 ? "noch unter 1 Minute" : s < 3600 ? "noch " + Math.round(s / 60) + (Math.round(s / 60) === 1 ? " Minute" : " Minuten") : "noch " + Math.floor(s / 3600) + " Std. " + Math.round(s % 3600 / 60) + " Min." }
+	function dauer(s) { return s < 60 ? "unter 1 Minute" : s < 3600 ? Math.floor(s / 60) + (s < 120 ? " Minute" : " Minuten") : Math.floor(s / 3600) + " Std. " + Math.floor(s % 3600 / 60) + " Min." }
 	function fassung(f) { const m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(f ?? ""); return m ? Number(m[3]) + ". " + monate[Number(m[2]) - 1] + ", " + m[4] + ":" + m[5] : (f ?? "keine") }
 }

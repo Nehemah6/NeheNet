@@ -4,6 +4,7 @@ welches Geraet da ist. Listen und Pakete gibt es nur, wenn die Person das Spiel 
 
 Laeuft mit Nehe.net (kern.py) und endet mit ihm. Allein: python3 -m nehenet.dienst
 
+POST /abmelden
 GET  /wer  /spiele  /spiele/<id>  /paket/<sha256> (Range)
 POST /besitzer/anmelden  /besitzer/abmelden  /besitzer/tun/<aktion>    GET /besitzer/bereich"""
 
@@ -149,6 +150,9 @@ class _Anfrage(BaseHTTPRequestHandler):
         if self.path == "/besitzer/anmelden":
             wort = dienst.besitzer.melde_an(daten.get("passwort"), geraet["id"], geraet["name"], daten.get("bleiben"))
             return self._json({"ok": True, "wort": wort})
+        if self.path == "/abmelden":
+            dienst.geraet_geht(geraet, bool(daten.get("zurueck")))
+            return self._json({"ok": True})
         if not besitzer:
             return self._nichts(403)
         if self.path == "/besitzer/abmelden":
@@ -170,7 +174,7 @@ class Dienst(ThreadingHTTPServer):
     def __init__(self, freigaben, adresse, anschluss=ANSCHLUSS, tailscale=None):
         self.halle, self.besitzer = bestand.Bestand(freigaben), Besitzer(Path(freigaben))
         self.tailscale = tailscale or Tailscale()
-        self._wer, self._wache, self._listen, self._geklopft = {}, threading.Lock(), {}, {}
+        self._wer, self._wache, self._listen, self._geklopft, self._gegangen = {}, threading.Lock(), {}, {}, {}
         self.laufend, self.zuletzt = 0, -1000.0
         self._platz = threading.BoundedSemaphore(GLEICHZEITIG)
         super().__init__((adresse, anschluss), _Anfrage)
@@ -218,6 +222,22 @@ class Dienst(ThreadingHTTPServer):
                 return
             self._geklopft[geraet["id"]] = time.monotonic() + 60
         freigeben.merke_unbekannt(self.halle, geraet["id"], geraet["name"], geraet["kennzeichen"])
+
+    def geraet_geht(self, geraet, zurueck=False):
+        """Ein Geraet meldet sich ab und verschwindet aus allen Listen; nur sich selbst kann es streichen. „zurueck“: das Abmelden scheiterte drueben."""
+        kennung = geraet["id"]
+        if zurueck:
+            with self._wache:
+                person = self._gegangen.pop(kennung, None)
+                self._geklopft.pop(kennung, None)
+            return freigeben.geraet_zurueck(self.halle, geraet, person) if person else None
+        with self._wache:
+            self._geklopft[kennung] = time.monotonic() + 300      # fragt es bis zum Trennen noch einmal, gilt es nicht als neu
+        person = freigeben.geraet_streichen(self.halle, kennung)
+        self.besitzer.widerrufe(geraet=kennung)
+        if person:
+            with self._wache:
+                self._gegangen[kennung] = person
 
     def _liste(self, kennung, fassung):
         datei = self.halle.ordner / kennung / "fassungen" / f"{fassung}.json"
