@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import FASSUNG, ablage, bericht, bestand, dienst, eigenes, freigeben, guete, laden, leitung, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
+from . import FASSUNG, ablage, bericht, bestand, dienst, eigenes, einladen, freigeben, guete, laden, leitung, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
 from .besitzer import Besitzer
 from .fehler import Angehalten, Fehler
 from .fern import Fern, Hier
@@ -71,6 +71,7 @@ class Kern:
         self._dienst = {"laeuft": False, "an": True, "text": None}
         self._diensthalt, self._dienstprogramm, self._speicher = None, None, None
         self._nachsehen, self._nachgesehen, self._selbst_dran = False, 0, threading.Lock()
+        self._beigetreten = (None, 0)      # („neu“ oder „schon_dabei“, wann), fuer die Meldung im Fenster
         self._online = {}      # {Kennung: online} der anderen Geraete, nur am Hauptrechner
         self._leitung_zu = False      # der Benutzer wollte ausdruecklich in sein eigenes Netz
         self._adresse_hier, self._laeufe = None, {}
@@ -719,7 +720,8 @@ class Kern:
     def _besitzerteil(self):
         if self.halle:
             return {"hier": True, "angemeldet": True, "einrichten_moeglich": False, "warten": 0, "bereich": self._bereich_hier(),
-                    "regel": {"adresse": self._adresse_hier, "bestaetigt": self.e.hole("regel_adresse")}, "einrichten_jetzt": False}
+                    "regel": {"adresse": self._adresse_hier, "bestaetigt": self.e.hole("regel_adresse")}, "einrichten_jetzt": False,
+                    "einladen_selbst": bool(einladen.zugang())}
         return {"hier": False, "angemeldet": bool(self._besitzer_wort), "einrichten_moeglich": bool(self._projektordner()),
                 "warten": max(0, round(self._warten_bis - time.monotonic())), "bereich": self._bereich, "regel": None, "einrichten_jetzt": self._hat_spiele()}
 
@@ -760,6 +762,7 @@ class Kern:
             "verbindung": {"lage": "verbinde" if self.arbeitet else v.lage, "farbe": "gelb" if self.arbeitet else v.farbe, "text": "Verbinde …" if self.arbeitet else v.text,
                            "netz": v.netz, "rechner": v.rechner or self.e.hole("rechner"), "schluessel_noetig": v.schluessel_noetig and not self.arbeitet,
                            "zurueck_moeglich": bool(self.e.hole("profil_vorher")) and v.netz["art"] == "nehenet" and not self.halle, "arbeitet": self.arbeitet,
+                           "beigetreten": self._beigetreten[0] if time.monotonic() - self._beigetreten[1] < 300 else None,
                            "naechster_versuch": max(0, round(self.naechster - time.monotonic())) if self.naechster else None, "schritte": [dict(s) for s in v.schritte]},
             "spiele": spiele.sortiert(eintraege, self.e.hole("reihenfolge")),
             "meldungen": list(self.meldungen), "reste": [{k: w for k, w in r.items() if k != "ort"} for r in self.reste], "besitzer": self._besitzerteil()}
@@ -840,6 +843,12 @@ class Kern:
         schluessel, rechner = verbinden.lies_einladung(daten.get("text"))
         return {"rechner": rechner, "schluessel_da": bool(schluessel)}
 
+    def _eigene_kennung(self):
+        try:
+            return (self.ts.stand().get("Self") or {}).get("ID")
+        except Fehler:
+            return None
+
     def tu_verbinden(self, daten):
         schluessel, rechner = verbinden.lies_einladung(daten.get("text"))
         rechner = rechner or daten.get("rechner")
@@ -850,9 +859,13 @@ class Kern:
         if rechner:
             self.tu_rechner_setzen({"rechner": rechner})
 
+        self._beigetreten = (None, 0)
+
         def alles():
             hosts = next((r["ort"] for r in reste.suche() if r["id"] == "hosts"), None)      # Passwort nur einmal
+            vorher = self._eigene_kennung()
             verbinden.melde_an(self.ts, schluessel, self.e, hosts)
+            self._beigetreten = ("schon_dabei" if vorher and vorher == self._eigene_kennung() else "neu", time.monotonic())
             self._leitung_zu = False
             leitung.merke(self.e.hole("profil_vorher"))
             if self.e.hole("bediener"):
@@ -1121,7 +1134,20 @@ class Kern:
         rechner = self.verbindung.rechner if self.halle else (self._bereich or {}).get("rechner")
         quelle = selbst.quelle(self.e)
         befehl = f"curl -fsSL {quelle}/releases/latest/download/installieren.sh | bash" if quelle else None
-        return {"nachricht": verbinden.schreib_einladung(daten.get("schluessel"), rechner, befehl)}
+        schluessel = daten.get("schluessel")
+        if self.halle and (neu := einladen.finde(schluessel)):      # der Zugang, einmalig; gemerkt erst, wenn er wirklich taugt
+            schluessel = einladen.erzeuge(neu)
+            einladen.merke(neu)
+        elif self.halle and not schluessel:
+            if not (alt := einladen.zugang()):
+                raise Fehler("zugang_fehlt", "Der Zugang zum Einladen ist noch nicht eingerichtet.", "Einmal anlegen und einfügen.")
+            try:
+                schluessel = einladen.erzeuge(alt)
+            except Fehler as f:
+                if f.code in ("zugang_ungueltig", "zugang_rechte"):
+                    einladen.vergiss()
+                raise
+        return {"nachricht": verbinden.schreib_einladung(schluessel, rechner, befehl)}
 
     def _nur_hier(self):
         if not self.halle:

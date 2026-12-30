@@ -13,11 +13,13 @@ Dialogfeld {
 	readonly property var geraete: { const l = []; for (const p of Prog.besitzer.bereich?.personen ?? []) for (const g of p.geraete ?? []) l.push({ id: g.id, name: p.name + (p.geraete.length > 1 ? " (" + g.name + ")" : "") }); return l }
 	Component.onCompleted: hing = !["verbunden", "hauptrechner"].includes(v.lage) || !!haengt
 	readonly property bool gut: ["verbunden", "hauptrechner"].includes(v.lage) && !haengt
-	onGutChanged: if (gut && hing) zu.restart(); else zu.stop()
-	Timer { id: zu; interval: 1800; onTriggered: d.geschlossen() }      // klappt es jetzt, geht das Fenster von selbst weg
+	onGutChanged: if (gut && hing && !v.beigetreten) zu.restart(); else zu.stop()
+	Timer { id: zu; interval: 1800; onTriggered: if (!d.v.beigetreten) d.geschlossen() }      // klappt es jetzt, geht das Fenster von selbst weg
 	titel: v.text ?? Texte.lagen.verbinde; breite: 880
 	function verbinde() { const t = einmal.text; einmal.text = ""; antwort = null; Prog.tun("verbinden", { text: t }, a => { d.antwort = a.ok ? null : a; if (a.ok) d.schluessel = false }) }
 	Schrift { visible: !d.haengt && d.v.lage !== "verbinde"; text: "Alles in Ordnung. Die Verbindung besteht nur, solange Nehe.net offen ist."; width: parent.width; wrapMode: Text.Wrap }
+	Schrift { visible: !!d.v.beigetreten && !d.v.arbeitet; width: parent.width; wrapMode: Text.Wrap; color: Stil.gut
+		text: d.v.beigetreten === "schon_dabei" ? "✓ Einladung angenommen. Dieser Rechner war schon dabei, Name und Freigaben bleiben." : "✓ Einladung angenommen." }
 	Guete { visible: d.v.lage === "verbunden" }
 	Repeater { model: d.v.lage === "hauptrechner" && !d.haengt ? d.geraete.length : 0
 		Guete { required property int index; geraet: d.geraete[index]?.id ?? ""; name: d.geraete[index]?.name ?? "" } }

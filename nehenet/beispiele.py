@@ -46,7 +46,7 @@ def _schritte(kaputt=None, code=None, text=None, schritt=None, knopf=None):
 
 def _verbindung(lage="verbunden"):
     v = {"lage": lage, "farbe": "gruen", "text": "Verbunden mit Nehe.net", "netz": {"art": "nehenet", "name": "Nehe.net"},
-         "rechner": "rechner.beispiel.ts.net", "schluessel_noetig": False, "zurueck_moeglich": False,
+         "rechner": "rechner.beispiel.ts.net", "schluessel_noetig": False, "zurueck_moeglich": False, "beigetreten": None,
          "naechster_versuch": None, "arbeitet": False, "schritte": _schritte()}
     if lage == "hauptrechner":
         v["text"] = "Dieser Rechner stellt die Spiele bereit"
@@ -182,7 +182,7 @@ class Beispiel:
             s["werkstatt"] = _werkstatt()
             for kennung, name, quelle in (("hafenstadt", "Hafenstadt", "projekt"), ("werkhalle", "Werkhalle", "projekt"), ("oberflaechen", "Skizzen", "app")):
                 spiele = [x for x in spiele if x["id"] != kennung] + [_spiel(kennung, name, "#3a6a8a", quelle=quelle, zustand="app" if quelle == "app" else "nur_editoren", knopf=None, fassung_da=None, version_da=None, werkstatt=_werkstatt())]
-            besitzer = {"hier": True, "angemeldet": True, "einrichten_moeglich": False, "warten": 0, "bereich": _bereich(), "einrichten_jetzt": False,
+            besitzer = {"hier": True, "angemeldet": True, "einrichten_moeglich": False, "warten": 0, "bereich": _bereich(), "einrichten_jetzt": False, "einladen_selbst": lage != "regel",
                         "regel": {"adresse": "100.64.0.1", "bestaetigt": None if lage == "regel" else "100.64.0.1"}}
         for eintrag in spiele:
             if eintrag.get("werkstatt") and self.kacheln:
