@@ -13,6 +13,8 @@ Dialogfeld {
 	function sichere() { const o = { name: name.text.trim(), spiele: darf }; if (ziel) o.id = ziel; if (geraet) o.geraete = (alt?.geraete ?? []).map(x => x.id).concat([geraet]); Prog.tun("person_speichern", o, a => Prog.zeige(a.ok ? Prog.von : "hinweis", a)) }
 	Flow { visible: d.geraet !== "" && (d.b.personen?.length ?? 0) > 0; width: parent.width; spacing: 8
 		Repeater { model: d.b.personen?.length ?? 0; Knopf { required property int index; readonly property var p: d.b.personen?.[index] ?? {}; haupt: d.ziel === p.id; text: p.name ?? ""; onGeklickt: { d.ziel = d.ziel === p.id ? "" : p.id; d.fuelle() } } } }
+	Repeater { model: d.geraet === "" && Prog.besitzer.hier ? d.alt?.geraete?.length ?? 0 : 0
+		Guete { required property int index; geraet: d.alt?.geraete?.[index]?.id ?? ""; name: d.alt?.geraete?.[index]?.name ?? "" } }
 	Feld { id: name; width: parent.width; einfuegen: false; titel: "Name" }
 	Schrift { text: "Darf sehen"; color: Stil.textLeise; font.pixelSize: Stil.klein }
 	Flow { width: parent.width; spacing: 8

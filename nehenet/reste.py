@@ -59,6 +59,16 @@ def _groesse(ordner):
     return sum((Path(w) / n).lstat().st_size for w, _, namen in os.walk(ordner) for n in namen)
 
 
+def sed(hosts=HOSTS):
+    """sed-Befehl, der nur die eine Zeile des alten Installierers entfernt; "" ohne solche Zeile."""
+    try:
+        zeilen = Path(hosts).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    name = next((m[1] for z in zeilen if (m := HOSTS_ZEILE.match(z)) and _ist_name(m[1])), None)      # nur Buchstaben und Ziffern
+    return SED.replace("NAME", name) if name else ""
+
+
 def suche(heim=None, hosts=HOSTS):
     """[{id, text, pfad, groesse, passwort}]; dazu intern „ort“ (wird vor der Anzeige entfernt)."""
     heim, funde = Path(heim or Path.home()), []
@@ -103,9 +113,7 @@ def entferne(kennungen, tailscale, heim=None, hosts=HOSTS):
             if f["id"] == "ordner":
                 ort.unlink() if ort.is_symlink() else shutil.rmtree(ort)
             elif f["id"] == "hosts":
-                zeilen = Path(hosts).read_text(encoding="utf-8").splitlines()
-                name = next(m[1] for z in zeilen if (m := HOSTS_ZEILE.match(z)) and _ist_name(m[1]))      # nur Buchstaben und Ziffern
-                e = tailscale.als_root(["/usr/bin/sed", "-i", SED.replace("NAME", name), str(hosts)])
+                e = tailscale.als_root(["/usr/bin/sed", "-i", sed(hosts), str(hosts)])
                 if e.returncode:
                     raise OSError(e.stderr.strip()[:200])
             else:

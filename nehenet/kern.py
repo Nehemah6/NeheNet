@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import FASSUNG, ablage, bericht, bestand, dienst, eigenes, freigeben, laden, leitung, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
+from . import FASSUNG, ablage, bericht, bestand, dienst, eigenes, freigeben, guete, laden, leitung, protokoll, pruefen, reste, selbst, speicher, spiele, verbinden, werkstatt
 from .besitzer import Besitzer
 from .fehler import Angehalten, Fehler
 from .fern import Fern, Hier
@@ -71,6 +71,7 @@ class Kern:
         self._dienst = {"laeuft": False, "an": True, "text": None}
         self._diensthalt, self._dienstprogramm, self._speicher = None, None, None
         self._nachsehen, self._nachgesehen, self._selbst_dran = False, 0, threading.Lock()
+        self._online = {}      # {Kennung: online} der anderen Geraete, nur am Hauptrechner
         self._leitung_zu = False      # der Benutzer wollte ausdruecklich in sein eigenes Netz
         self._adresse_hier, self._laeufe = None, {}
         self._oeffne_halle()
@@ -202,7 +203,7 @@ class Kern:
                     protokoll.fehler("Verbindung", f)
                 if self._nachsehen and not self._wecker.is_set():
                     self._nachsehen, self._nachgesehen = False, self._nachgesehen + 1
-            pause = 30 if self.verbindung.lage in ("verbunden", "hauptrechner") else 5 if self.verbindung.lage in ("verbinde", "unbekannt") else 20
+            pause = 10 if self.verbindung.lage == "hauptrechner" else 30 if self.verbindung.lage == "verbunden" else 5 if self.verbindung.lage in ("verbinde", "unbekannt") else 20
             self.naechster = None if self.verbindung.lage in ("verbunden", "hauptrechner") else time.monotonic() + pause
             self.aendern()
             self._wecker.wait(pause)
@@ -238,6 +239,7 @@ class Kern:
             e.gut("programm")
             stand = self.ts.stand()
             e.gut("dienst")
+            self._online = {p.get("ID"): bool(p.get("Online")) for p in (stand.get("Peer") or {}).values()} if stand.get("BackendState") == "Running" else {}
             e.rechner = (stand.get("Self") or {}).get("DNSName", "").rstrip(".") or None
             self._adresse_hier = next((a for a in stand.get("TailscaleIPs") or (stand.get("Self") or {}).get("TailscaleIPs") or [] if tailscale_adresse(a)), None)
             if stand.get("BackendState") != "Running":
@@ -708,7 +710,10 @@ class Kern:
 
     @_merke(2)
     def _bereich_hier(self):
-        return {**freigeben.bereich(self.halle), "angemeldete": self.besitzer.liste(), "passwort_gesetzt": self.besitzer.gesetzt(),
+        b = freigeben.bereich(self.halle)
+        for p in b["personen"]:
+            p["online"] = any(self._online.get(g["id"]) for g in p["geraete"])
+        return {**b, "angemeldete": self.besitzer.liste(), "passwort_gesetzt": self.besitzer.gesetzt(),
                 "rechner": self.verbindung.rechner, "dienst": self._dienst}
 
     def _besitzerteil(self):
@@ -780,6 +785,14 @@ class Kern:
         if da and kennung not in self.spiele.alle():
             raise Fehler("nicht_installiert", "Das Spiel ist hier nicht installiert.")
         return kennung
+
+    def tu_guete(self, daten):
+        """Ping, Weg und Tempo: zum Rechner mit den Spielen, am Hauptrechner zu einem Geraet („geraet“)."""
+        if not self.halle:
+            return {"guete": guete.miss(self.ts, name=self.verbindung.rechner or self.e.hole("rechner"))}
+        if not isinstance(daten.get("geraet"), str) or not daten["geraet"]:
+            raise Fehler("unbekannt", "Es fehlt, zu welchem Gerät gemessen werden soll.")
+        return {"guete": guete.miss(self.ts, kennung=daten["geraet"])}
 
     def tu_erneut(self, daten):
         self._gruendlich = True

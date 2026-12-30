@@ -103,7 +103,8 @@ def _bereich():
                            fassung("202612290900", "2026-12-29T09:00:00", True, "Neue Karte im Norden.")]},
             {"id": "hafenstadt", "name": "Hafenstadt", "gepackt": "202612251800", "freigegeben": None, "version": None, "version_frei": None, "laden_update": 60 * GB,
              "laden_neu": 60 * GB, "neu": "", "groesse": 60 * GB, "paketordner": True, "erstellt": "2026-12-25T18:00:00", "fassungen": [fassung("202612251800", "2026-12-25T18:00:00", False, "")]}],
-        "personen": [{"id": "p1", "name": "Alex", "geraete": [{"id": "nBeispiel1", "name": "laptop"}], "spiele": ["nordwind"], "hat": {"nordwind": "202612290900"}}],
+        "personen": [{"id": "p1", "name": "Alex", "geraete": [{"id": "nBeispiel1", "name": "laptop"}], "spiele": ["nordwind"], "hat": {"nordwind": "202612290900"}, "online": True},
+                     {"id": "p2", "name": "Robin", "geraete": [{"id": "nBeispiel3", "name": "desktop"}], "spiele": [], "hat": {}, "online": False}],
         "unbekannt": [{"id": "nBeispiel2", "name": "steamdeck", "zuletzt": "2026-12-30T11:40:00", "kennzeichen": ["tag:spieler"]}],
         "angemeldete": [{"id": "g1", "name": "zweitrechner", "seit": "2026-12-28T10:00:00", "zuletzt": "2026-12-30T09:12:00", "bleibt": True}],
         "passwort_gesetzt": True, "rechner": "rechner.beispiel.ts.net", "dienst": {"laeuft": True, "an": True, "text": None}}
@@ -228,6 +229,10 @@ class Beispiel:
                 {"name": "Nordwind", "art": "projekt", "groesse": 58 * GB, "weg": weg(zwischen=2580)}, {"name": "Ablage", "art": "ablage", "groesse": 10 * GB, "weg": weg(ablage=9900)}],
                 "drueben": {"da": True, "text": None, "frei": 519 * GB, "loeschbar": [{"name": "Spiele", "groesse": 30 * GB}, {"name": "Zwischenspeicher", "groesse": 18 * GB}],
                             "werkzeuge": [{"name": "Bilderzeuger", "groesse": 75 * GB}, {"name": "Unreal", "groesse": 89 * GB}]}}
+        elif aktion == "guete":
+            an = daten.get("geraet") != "nBeispiel3"
+            antwort["guete"] = {"online": an, "ping": 24 if an else None, "weg": "direkt" if an else None, "urteil": "sehr gut" if an else None, "tempo": 11 * MB if an else None,
+                                "von": 19, "bis": 31, "verloren": 0, "server": None, "gesendet": 7 * GB}
         elif aktion == "bericht":
             antwort.update(kurz="```\nNehe.net 0.1.0: Beispielbericht\nHängt bei: Rechner gefunden\n```", voll="Beispielbericht\n")
         elif aktion == "bericht_speichern":

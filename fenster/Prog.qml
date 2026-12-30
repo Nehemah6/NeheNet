@@ -41,6 +41,7 @@ QtObject {
 	function tutorialStart() { dialog = ""; tutorialZu = false; tun("tutorial_gesehen", { nochmal: true }) }
 	property string von: ""                        // „besitzer“, wenn Freigeben oder Person aus dem grossen Fenster heraus aufging; sonst geht danach alles zu
 	function zeige(name, daten) { if (name === "freigeben" || name === "person") von = dialog === "besitzer" ? "besitzer" : ""; dialogDaten = daten ?? {}; dialog = name }
+	function fehltHier(s) { return s?.zustand === "neu" }      // nicht installiert: grau in Liste und Hintergrund
 	function verwaltbar(s) { return !!s?.fassung_da && (s.quelle === "geladen" || !!s.oeffentlich) && ["bereit", "update", "fehler", "angehalten"].includes(s.zustand) }
 	// tat laeuft erst, wenn der fragende Dialog schon weg ist: darin nie dessen ids benutzen (d.s.id ist dann null), Werte vorher merken
 	function frageNach(titel, text, ja, tat, gefahr) { zeige("frage", { titel: titel, text: text, ja: ja, tat: tat, gefahr: !!gefahr }) }

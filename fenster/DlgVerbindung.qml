@@ -10,13 +10,17 @@ Dialogfeld {
 	readonly property bool alle: einzelheiten || v.lage === "getrennt"
 	readonly property bool fertigHier: v.lage === "unbekannt"      // hier ist alles getan, der Gastgeber ist dran
 	property bool hing: false
+	readonly property var geraete: { const l = []; for (const p of Prog.besitzer.bereich?.personen ?? []) for (const g of p.geraete ?? []) l.push({ id: g.id, name: p.name + (p.geraete.length > 1 ? " (" + g.name + ")" : "") }); return l }
 	Component.onCompleted: hing = !["verbunden", "hauptrechner"].includes(v.lage) || !!haengt
 	readonly property bool gut: ["verbunden", "hauptrechner"].includes(v.lage) && !haengt
 	onGutChanged: if (gut && hing) zu.restart(); else zu.stop()
 	Timer { id: zu; interval: 1800; onTriggered: d.geschlossen() }      // klappt es jetzt, geht das Fenster von selbst weg
-	titel: v.text ?? Texte.lagen.verbinde; breite: 760
+	titel: v.text ?? Texte.lagen.verbinde; breite: 880
 	function verbinde() { const t = einmal.text; einmal.text = ""; antwort = null; Prog.tun("verbinden", { text: t }, a => { d.antwort = a.ok ? null : a; if (a.ok) d.schluessel = false }) }
 	Schrift { visible: !d.haengt && d.v.lage !== "verbinde"; text: "Alles in Ordnung. Die Verbindung besteht nur, solange Nehe.net offen ist."; width: parent.width; wrapMode: Text.Wrap }
+	Guete { visible: d.v.lage === "verbunden" }
+	Repeater { model: d.v.lage === "hauptrechner" && !d.haengt ? d.geraete.length : 0
+		Guete { required property int index; geraet: d.geraete[index]?.id ?? ""; name: d.geraete[index]?.name ?? "" } }
 	Schrift { visible: d.fertigHier; text: "Auf diesem Rechner ist alles fertig. Der Gastgeber muss ihm noch einen Namen geben, danach geht es von selbst weiter. Du kannst dieses Fenster schließen."; width: parent.width; wrapMode: Text.Wrap }
 	Schrift { width: parent.width; wrapMode: Text.Wrap; color: Stil.textLeise; visible: d.v.naechster_versuch !== null && d.v.naechster_versuch !== undefined; text: "Nächster Versuch in " + d.v.naechster_versuch + " Sekunden, ganz von selbst." }
 	Column { width: parent.width; spacing: 10
@@ -30,9 +34,9 @@ Dialogfeld {
 	Feld { id: einmal; visible: d.schluessel; width: parent.width; geheim: true; titel: "Einmalschlüssel oder die ganze Nachricht aus Discord"; onFertig: d.verbinde() }
 	Knopf { visible: d.schluessel; haupt: true; enabled: einmal.text !== "" && !d.v.arbeitet; text: "Verbinden"; onGeklickt: d.verbinde() }
 	Schrift { visible: !!d.antwort; width: parent.width; wrapMode: Text.Wrap; color: Stil.fehler; text: d.antwort ? Texte.warnzeichen + d.antwort.text + " " + (d.antwort.schritt ?? "") : "" }
-	knoepfe: [ Knopf { visible: d.alle && !!d.v.zurueck_moeglich; text: "Zurück in mein Netz"; onGeklickt: Prog.tun("zurueck_wechseln") },
+	knoepfe: [ Knopf { visible: !!d.v.zurueck_moeglich && !d.schluessel; text: "Zurück in mein Netz"; onGeklickt: Prog.tun("zurueck_wechseln") },
 		Knopf { visible: d.v.lage !== "getrennt"; text: d.einzelheiten ? "Weniger" : "Einzelheiten"; onGeklickt: d.einzelheiten = !d.einzelheiten },
-		Knopf { visible: d.alle && !d.schluessel && d.v.lage !== "hauptrechner"; text: "Neuen Schlüssel eingeben"; onGeklickt: d.schluessel = true },
+		Knopf { visible: !d.schluessel && d.v.lage !== "hauptrechner"; text: "Mit Einladung beitreten"; onGeklickt: d.schluessel = true },
 		Knopf { visible: !d.gut; text: d.v.arbeitet ? "Prüft …" : "Erneut versuchen"; enabled: !d.v.arbeitet; onGeklickt: Prog.tun("erneut") },
 		Knopf { text: "OK"; haupt: !d.schluessel; onGeklickt: d.geschlossen() } ]
 }

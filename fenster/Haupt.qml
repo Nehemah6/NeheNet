@@ -36,7 +36,7 @@ Window {
 
 	Item { id: alles; readonly property real f: Stil.faktor(w.width, w.height); width: w.width / f; height: w.height / f; scale: f; transformOrigin: Item.TopLeft
 		Item { id: buehne; anchors.fill: parent; enabled: Prog.dialog === "" && !tutorial.sichtbar
-			Hintergrund { anchors.fill: parent; s: w.spiel; schleier: w.entwickler ? Stil.schleierArbeit : Stil.schleierSpiel }
+			Hintergrund { anchors.fill: parent; s: w.spiel; grau: !w.entwickler && Prog.fehltHier(w.spiel); schleier: w.entwickler ? Stil.schleierArbeit : Stil.schleierSpiel }
 			Spielliste { id: leiste; width: Stil.leisteBreit; height: parent.height; entwickler: w.entwickler; gewaehlt: w.spiel?.id ?? ""; onWaehle: id => w.gewaehlt = id }
 			Spielseite { id: seite; visible: !w.entwickler; anchors { left: leiste.right; right: parent.right; top: parent.top; bottom: parent.bottom } s: visible ? w.spiel : null }
 			Entwicklerseite { visible: w.entwickler; anchors { left: leiste.right; right: parent.right; top: parent.top; bottom: parent.bottom } s: visible ? w.spiel : null }

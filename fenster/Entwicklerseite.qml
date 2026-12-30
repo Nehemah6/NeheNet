@@ -72,10 +72,10 @@ Item {
 				delegate: Item { required property var modelData; readonly property var g: modelData.g; width: freunde.width - 12; height: 30
 					Glut { an: fm.containsMouse }
 					Kante { anchors.fill: parent; schnitt: 7; visible: fm.containsMouse; rand: Stil.stahlHell }
-					Rectangle { x: 4; width: 13; height: 13; radius: 7; anchors.verticalCenter: parent.verticalCenter; color: modelData.neu ? Stil.warte : g.spiele?.includes(e.s?.id) ? Stil.gut : Stil.stahlDunkel }
+					Rectangle { x: 4; width: 13; height: 13; radius: 7; anchors.verticalCenter: parent.verticalCenter; color: modelData.neu ? Stil.warte : g.online ? Stil.gut : Stil.stahlDunkel }
 					Schrift { id: n; x: 28; width: 130; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; font.weight: Font.Bold; text: modelData.neu ? "Neues Gerät" : g.name }
 					Schrift { x: 166; width: parent.width - 170; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Stil.klein; color: Stil.textLeise
-						text: { if (modelData.neu) return g.name + ", wartet auf einen Namen"; if (!g.spiele?.includes(e.s?.id)) return "sieht dieses Spiel nicht"; const f = g.hat?.[e.s.id]; const x = e.v?.fassungen?.find(y => y.fassung === f); return f ? "hat " + Texte.nummer(x?.version, f) : "noch nicht installiert" } }
+						text: { if (modelData.neu) return g.name + ", wartet auf einen Namen"; const an = g.online === undefined ? "" : g.online ? "online, " : "offline, "; if (!g.spiele?.includes(e.s?.id)) return an + "darf dieses Spiel nicht sehen"; const f = g.hat?.[e.s.id]; const x = e.v?.fassungen?.find(y => y.fassung === f); return an + (f ? "hat " + Texte.nummer(x?.version, f) : "noch nicht installiert") } }
 					MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Prog.zeige("person", modelData.neu ? { geraet: g.id, geraetName: g.name } : { id: g.id }) } }
 				Rollbalken { ziel: freunde }
 				Schrift { visible: freunde.count === 0; y: 6; width: freunde.width - 12; wrapMode: Text.Wrap; color: e.aus ? Stil.achtung : Stil.textLeise; text: e.aus ? "Bereitstellen ist aus: Niemand kann laden." : "Noch niemand eingeladen" } }

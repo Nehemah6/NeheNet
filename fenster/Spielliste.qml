@@ -34,6 +34,7 @@ Rectangle {
 			required property int index
 			readonly property var s: l.eintraege[index] ?? {}
 			readonly property bool an: s.id === l.gewaehlt
+			readonly property bool fehlt: !l.entwickler && Prog.fehltHier(s)
 			readonly property bool trenner: s.quelle === "app" && index > 0 && l.eintraege[index - 1].quelle !== "app"
 			readonly property int oben: trenner ? 18 : 0
 			width: liste.width - 8; height: 64 + oben; z: maus.drag.active ? 10 : 0
@@ -53,8 +54,8 @@ Rectangle {
 				Kante { anchors.fill: parent; opacity: e.an || platte.drauf || e.activeFocus ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 140 } }
 					property real hell: maus.pressed ? 0.8 : platte.drauf ? 1.35 : 1; Behavior on hell { NumberAnimation { duration: 140 } }
 					rand: e.activeFocus ? "white" : platte.drauf ? Stil.stahlHell : e.an ? Stil.akzent : Stil.stahlDunkel; oben: Qt.lighter(e.an ? "#3a0c10" : Stil.plattenOben, hell); unten: Qt.lighter(e.an ? "#1c0507" : Stil.plattenUnten, hell) }
-				Symbol { x: 12; anchors.verticalCenter: parent.verticalCenter; bild: e.s.symbol ?? ""; name: e.s.name ?? "" }
-				Schrift { x: 66; y: 11; width: parent.width - 74; elide: Text.ElideRight; text: e.s.name ?? ""; font { weight: Font.Bold; pixelSize: 15 } }
+				Symbol { x: 12; anchors.verticalCenter: parent.verticalCenter; bild: e.s.symbol ?? ""; name: e.s.name ?? ""; grau: e.fehlt }
+				Schrift { x: 66; y: 11; width: parent.width - 74; elide: Text.ElideRight; text: e.s.name ?? ""; color: e.fehlt ? Stil.textLeise : Stil.text; opacity: e.fehlt ? 0.7 : 1; font { weight: Font.Bold; pixelSize: 15 } }
 				Schrift { id: zust; x: 66; y: 34; width: parent.width - 74; elide: Text.ElideRight; font.pixelSize: Stil.klein - 1; color: ["fehler", "platte_fehlt"].includes(e.s.zustand) && !l.entwickler ? Stil.fehler : Stil.textLeise
 					text: l.entwickler ? (e.s.quelle === "app" ? "Werkzeug" : e.s.quelle === "paketordner" ? Texte.nummer(e.s.version_gepackt, e.s.fassung_gepackt, true) + " gepackt" : e.s.quelle === "projekt" ? "nicht gepackt" : Texte.zustaende[e.s.zustand] ?? "")
 						: (["fehler", "platte_fehlt"].includes(e.s.zustand) ? Texte.warnzeichen : "") + (Texte.zustaende[e.s.zustand] ?? "") + (e.s.fortschritt?.anteil > 0 ? ", " + Math.floor(e.s.fortschritt.anteil * 100) + " %" : "") }

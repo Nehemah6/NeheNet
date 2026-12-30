@@ -317,7 +317,7 @@ def melde_an(tailscale, schluessel, einstellungen, hosts=None):
         with os.fdopen(nr, "w") as f:
             f.write(schluessel)
         e = tailscale.als_root(["/bin/sh", "-c", _ANMELDEN, "nehenet", os.path.realpath(ort or "/usr/bin/tailscale"), str(datei), getpass.getuser(),
-                               "1" if einschalten else "", hosts or "", reste.SED], frist=900)
+                               "1" if einschalten else "", hosts or "", reste.sed(hosts) if hosts else ""], frist=900)
     finally:
         with contextlib.suppress(FileNotFoundError):
             datei.unlink()
