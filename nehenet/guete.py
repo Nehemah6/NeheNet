@@ -35,8 +35,9 @@ def geraet(stand, kennung=None, name=None):
     return None
 
 
-def _zaehler(p):
-    return max((p or {}).get("RxBytes") or 0, (p or {}).get("TxBytes") or 0)
+def _uebertragen(vorher, nachher):
+    """Bytes in der staerkeren Richtung; am Hauptrechner ist das der Upload."""
+    return max(0, *((nachher.get(k) or 0) - (vorher.get(k) or 0) for k in ("RxBytes", "TxBytes")))
 
 
 def miss(ts, kennung=None, name=None):
@@ -54,5 +55,5 @@ def miss(ts, kennung=None, name=None):
     if not w:
         return {**nichts, "online": True, "urteil": "keine Antwort"}
     dauer, nachher = time.monotonic() - beginn, geraet(ts.stand(), kennung, name) or vorher
-    return {**nichts, "online": True, **w, "urteil": urteil(w["ping"], w["weg"]), "tempo": round(max(0, _zaehler(nachher) - _zaehler(vorher)) / max(dauer, 0.1)),
+    return {**nichts, "online": True, **w, "urteil": urteil(w["ping"], w["weg"]), "tempo": round(_uebertragen(vorher, nachher) / max(dauer, 0.1)),
             "gesendet": nachher.get("TxBytes")}

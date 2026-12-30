@@ -16,6 +16,9 @@ Dialogfeld {
 	Repeater { model: d.b.unbekannt?.length ?? 0
 		Zeile { id: u; required property int index; readonly property var g: d.b.unbekannt?.[index] ?? {}; titel: g.name ?? ""; hilfe: "Sieht noch nichts." + ((g.kennzeichen?.length ?? 0) ? "" : " Achtung: ohne Kennzeichen, gehört also zu deinem eigenen Konto."); hilfeFarbe: (g.kennzeichen?.length ?? 0) ? Stil.textLeise : Stil.achtung
 			Knopf { haupt: true; text: "Wer ist das?"; onGeklickt: Prog.zeige("person", { geraet: u.g.id, geraetName: u.g.name }) } } }
+	Repeater { model: d.b.ausgeblendet?.length ?? 0
+		Zeile { id: aus; required property int index; readonly property var g: d.b.ausgeblendet?.[index] ?? {}; titel: g.name ?? ""; hilfe: "Ausgeblendetes Gerät, sieht nichts."
+			Knopf { text: "Wieder zeigen"; onGeklickt: Prog.tun("geraet_ausblenden", { id: aus.g.id, aus: false }) } } }
 	Zeile { titel: "Personen"; hilfe: (d.b.personen?.length ?? 0) ? "" : "Noch niemand eingeladen."; Knopf { text: "Person einladen"; onGeklickt: Prog.zeige("einladen") } }
 	Repeater { model: d.b.personen?.length ?? 0
 		Zeile { id: p; required property int index; readonly property var g: d.b.personen?.[index] ?? {}; titel: g.name ?? ""; hilfe: "Sieht: " + ((g.spiele ?? []).map(i => d.b.spiele?.find(s => s.id === i)?.name ?? i).join(", ") || "nichts") + "\nGeräte: " + ((g.geraete ?? []).map(x => x.name).join(", ") || "keine")

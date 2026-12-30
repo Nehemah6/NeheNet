@@ -120,11 +120,24 @@ def person_loeschen(halle, daten):
     return {}
 
 
+def geraet_ausblenden(halle, daten):
+    """Ein Geraet ohne Namen nicht mehr als neu melden; „aus“: false holt es zurueck. Sehen durfte es ohnehin nichts."""
+    with ablage.sperre(halle.ordner):
+        liste = ablage.lies_json(halle.ordner / "unbekannt.json", [])
+        for u in liste:
+            if u["id"] == daten.get("id"):
+                u["aus"] = daten.get("aus") is not False
+        ablage.schreib_json(halle.ordner / "unbekannt.json", liste, 0o600)
+    return {}
+
+
 def merke_unbekannt(halle, geraet, name, kennzeichen):
     """Vom Dienst: ein Geraet ohne Namen hat angeklopft."""
     with ablage.sperre(halle.ordner):
-        liste = [u for u in ablage.lies_json(halle.ordner / "unbekannt.json", []) if u["id"] != geraet]
-        liste.append({"id": geraet, "name": name[:60], "zuletzt": datetime.datetime.now().replace(microsecond=0).isoformat(), "kennzeichen": kennzeichen})
+        alle = ablage.lies_json(halle.ordner / "unbekannt.json", [])
+        aus = any(u["id"] == geraet and u.get("aus") for u in alle)
+        liste = [u for u in alle if u["id"] != geraet]
+        liste.append({"id": geraet, "name": name[:60], "zuletzt": datetime.datetime.now().replace(microsecond=0).isoformat(), "kennzeichen": kennzeichen, **({"aus": True} if aus else {})})
         ablage.schreib_json(halle.ordner / "unbekannt.json", liste[-50:], 0o600)
 
 
@@ -165,7 +178,7 @@ def bereich(halle):
             "laden_neu": sum(p["groesse"] for p in neueste["pakete"]), "groesse": neueste["groesse"], "paketordner": bool(paketordner(halle, kennung)), "erstellt": neueste["erstellt"],
             "fassungen": [{"fassung": f["fassung"], "version": f.get("version"), "erstellt": f["erstellt"], "neu": f.get("neu", ""), "groesse": f["groesse"],
                            "freigegeben": f["fassung"] == frei, "vollstaendig": halle.vollstaendig(kennung, f)} for f in fassungen]})
-    return {"spiele": spiele, "personen": _personen(halle), "unbekannt": halle.unbekannte()}
+    return {"spiele": spiele, "personen": _personen(halle), "unbekannt": halle.unbekannte(), "ausgeblendet": halle.unbekannte(True)}
 
 
-AKTIONEN = {"freigeben": freigeben, "gepackt_loeschen": gepackt_loeschen, "sperren": sperren, "person_speichern": person_speichern, "person_loeschen": person_loeschen}
+AKTIONEN = {"freigeben": freigeben, "gepackt_loeschen": gepackt_loeschen, "sperren": sperren, "person_speichern": person_speichern, "person_loeschen": person_loeschen, "geraet_ausblenden": geraet_ausblenden}

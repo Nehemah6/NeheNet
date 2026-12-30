@@ -21,7 +21,7 @@ Dialogfeld {
 	Knopf { visible: d.einrichten && !d.fertig; haupt: true; text: "Tailscale-Seite öffnen"; onGeklickt: Qt.openUrlExternally("https://console.tailscale.com/admin/settings/" + (Prog.besitzer.hier ? "trust-credentials" : "keys")) }
 	Feld { id: k; visible: d.einrichten && !d.fertig; width: parent.width; geheim: true; titel: Prog.besitzer.hier ? "Client secret (beginnt mit tskey-client-)" : "Einmalschlüssel"; onTextChanged: { d.fehler = ""; if (!d.laeuft && text.trim().length > 20) d.hole(text) } }
 	Schrift { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; color: Stil.fehler; text: d.fehler ? Texte.warnzeichen + d.fehler : "" }
-	Feld { id: nachricht; visible: d.fertig; width: parent.width; nurLesen: true; mehrzeilig: true; geheim: true; titel: "Privat schicken, nie in einen Kanal. Gilt einmal und einen Tag." }
+	Feld { id: nachricht; visible: d.fertig; width: parent.width; nurLesen: true; mehrzeilig: true; titel: "Privat schicken, nie in einen Kanal. Gilt einmal und einen Tag." }
 	Schrift { visible: d.kopiert; width: parent.width; wrapMode: Text.Wrap; color: Stil.gut; text: "✓ Kopiert. Jetzt im privaten Chat oder in einer Mail mit Strg+V einfügen." }
 	knoepfe: [ Knopf { visible: !d.fertig && !d.laeuft && !d.einrichten; haupt: true; text: "Erneut versuchen"; onGeklickt: d.hole("") },
 		Knopf { haupt: true; visible: d.fertig; text: "Kopieren und Discord öffnen"; onGeklickt: { ab.schreib(nachricht.text); d.kopiert = true; Qt.openUrlExternally("discord://-/channels/@me") } } ]

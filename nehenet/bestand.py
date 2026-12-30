@@ -123,9 +123,9 @@ class Bestand:
     def person_von(self, geraet):
         return next((p for p in self.personen() if any(g["id"] == geraet for g in p["geraete"])), None)
 
-    def unbekannte(self):
+    def unbekannte(self, ausgeblendet=False):
         bekannt = {g["id"] for p in self.personen() for g in p["geraete"]}
-        return [u for u in ablage.lies_json(self.ordner / "unbekannt.json", []) if u["id"] not in bekannt]
+        return [u for u in ablage.lies_json(self.ordner / "unbekannt.json", []) if u["id"] not in bekannt and bool(u.get("aus")) == ausgeblendet]
 
     def werkbank(self):
         """{id: Datei}: Projekte in Spiele/ und Tools/ oder neben NeheNet ohne gepackte Fassung (mit nehenet.json oder nur *.uproject), dazu Apps ohne Spiel. Nur fuer den Besitzer."""

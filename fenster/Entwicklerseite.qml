@@ -72,7 +72,8 @@ Item {
 				delegate: Item { required property var modelData; readonly property var g: modelData.g; width: freunde.width - 12; height: 30
 					Glut { an: fm.containsMouse }
 					Kante { anchors.fill: parent; schnitt: 7; visible: fm.containsMouse; rand: Stil.stahlHell }
-					Rectangle { x: 4; width: 13; height: 13; radius: 7; anchors.verticalCenter: parent.verticalCenter; color: modelData.neu ? Stil.warte : g.online ? Stil.gut : Stil.stahlDunkel }
+					Rectangle { x: 4; width: 13; height: 13; radius: 7; anchors.verticalCenter: parent.verticalCenter; color: !modelData.neu && g.online ? Stil.gut : Stil.warte
+						SequentialAnimation on opacity { running: modelData.neu; loops: Animation.Infinite; NumberAnimation { to: 0.25; duration: 450 } NumberAnimation { to: 1; duration: 450 } PauseAnimation { duration: 500 } } }
 					Schrift { id: n; x: 28; width: 130; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; font.weight: Font.Bold; text: modelData.neu ? "Neues Gerät" : g.name }
 					Schrift { x: 166; width: parent.width - 170; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Stil.klein; color: Stil.textLeise
 						text: { if (modelData.neu) return g.name + ", wartet auf einen Namen"; const an = g.online === undefined ? "" : g.online ? "online, " : "offline, "; if (!g.spiele?.includes(e.s?.id)) return an + "darf dieses Spiel nicht sehen"; const f = g.hat?.[e.s.id]; const x = e.v?.fassungen?.find(y => y.fassung === f); return an + (f ? "hat " + Texte.nummer(x?.version, f) : "noch nicht installiert") } }
@@ -82,7 +83,6 @@ Item {
 			Row { anchors.bottom: parent.bottom; spacing: 12; readonly property real je: Math.min(150, (unten.halb - 24 - mehr.width) / 2)
 				Knopf { visible: e.aus; haupt: true; text: "Bereitstellen einschalten"; onGeklickt: Prog.tun("dienst_einschalten") }
 				Knopf { visible: !e.aus; width: parent.je; enabled: Prog.besitzer.hier ? true : !!Prog.besitzer.angemeldet; text: "Einladen"; onGeklickt: e.regelGut ? Prog.zeige("einladen") : Prog.tutorialStart() }
-				Knopf { width: parent.je; visible: !e.aus && (e.b.unbekannt?.length ?? 0) > 0; haupt: true; text: "Name geben"; onGeklickt: { const g = e.b.unbekannt[0]; Prog.zeige("person", { geraet: g.id, geraetName: g.name }) } }
 				Knopf { id: mehr; text: "Mehr …"; onGeklickt: Prog.zeige("besitzer") } } }
 		Item { x: unten.halb + 30; width: unten.halb; height: parent.height
 			Ueberschrift { width: parent.width; text: "Verteilen" }

@@ -106,6 +106,7 @@ def _bereich():
         "personen": [{"id": "p1", "name": "Alex", "geraete": [{"id": "nBeispiel1", "name": "laptop"}], "spiele": ["nordwind"], "hat": {"nordwind": "202612290900"}, "online": True},
                      {"id": "p2", "name": "Robin", "geraete": [{"id": "nBeispiel3", "name": "desktop"}], "spiele": [], "hat": {}, "online": False}],
         "unbekannt": [{"id": "nBeispiel2", "name": "steamdeck", "zuletzt": "2026-12-30T11:40:00", "kennzeichen": ["tag:spieler"]}],
+        "ausgeblendet": [{"id": "nBeispiel4", "name": "altes-geraet", "zuletzt": "2026-12-29T09:00:00", "kennzeichen": ["tag:spieler"]}],
         "angemeldete": [{"id": "g1", "name": "zweitrechner", "seit": "2026-12-28T10:00:00", "zuletzt": "2026-12-30T09:12:00", "bleibt": True}],
         "passwort_gesetzt": True, "rechner": "rechner.beispiel.ts.net", "dienst": {"laeuft": True, "an": True, "text": None}}
 

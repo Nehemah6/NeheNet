@@ -332,8 +332,33 @@ def melde_an(tailscale, schluessel, einstellungen, hosts=None):
         raise f
     alt = next((k for k, aktiv in profile(vorher) if aktiv), None)
     neu = next((k for k, aktiv in profile(rest) if aktiv), None)
-    einstellungen.setze(profil_nehenet=neu, profil_vorher=alt if alt != neu else einstellungen.hole("profil_vorher"),
+    namen = netze(vorher) | netze(rest)
+    if alt == neu:
+        alt = einstellungen.hole("profil_vorher")
+    elif namen.get(alt) == namen.get(neu):      # dasselbe Netz mit einer frueheren Einladung, kein eigenes zum Zurueckwechseln
+        alt = None
+    einstellungen.setze(profil_nehenet=neu, profil_vorher=alt,
                         bediener=True if "== bediener" in vorher else None)
+
+
+def netze(text):
+    """Ausgabe von „tailscale switch --list“: {kennung: netz}"""
+    zeilen = [z.split() for z in text.strip().splitlines()]
+    return {z[0]: z[1] for z in zeilen if len(z) >= 3 and z[0] != "ID"}
+
+
+def melde_ab(tailscale, einstellungen):
+    """Meldet dieses Geraet ganz ab, danach braucht es eine neue Einladung. War vorher ein eigenes Netz an, gilt es wieder."""
+    liste = tailscale.rufe("switch", "--list").stdout
+    netz, aktiv = netze(liste), next((k for k, an in profile(liste) if an), None)
+    if tailscale.rufe("logout", frist=30).returncode:
+        _root(tailscale, ["timeout", "30", os.path.realpath(tailscale.ort()), "logout"], "abmelden", "Das Abmelden hat nicht geklappt.", "Noch einmal versuchen.")
+    vorher = einstellungen.hole("profil_vorher")
+    einstellungen.setze(profil_nehenet=None, profil_vorher=None, bediener=None)
+    if vorher in netz and vorher != aktiv and netz[vorher] != netz.get(aktiv):
+        if tailscale.rufe("switch", vorher, frist=30).returncode:
+            wechsle(tailscale, vorher)
+    protokoll.sag("Abgemeldet")
 
 
 def trage_bediener_ein(tailscale, einstellungen):

@@ -53,6 +53,7 @@ Window {
 				Row { visible: !!Prog.besitzer.angemeldet; spacing: 4
 					Knopf { width: 56; height: Stil.kopfHoehe; zeichen: "gamepad"; zeichenGroesse: 36; rand: Stil.randFarbe; haupt: !w.entwickler; Accessible.name: "Spielseite"; onGeklickt: Prog.tun("ansicht", { ansicht: "spiel" }) }
 					Knopf { width: 56; height: Stil.kopfHoehe; zeichen: "code"; zeichenGroesse: 34; rand: Stil.randFarbe; haupt: w.entwickler; Accessible.name: "Entwicklerseite"; onGeklickt: Prog.tun("ansicht", { ansicht: "entwickler" }) } }
+				Wartend { onNeu: name => { if (!w.active) { w.alert(0); Prog.tun("geraet_melden", { name: name }) } } }
 				Verbindungszeichen {}
 				Neustart { laedtJemand: !!w.halten.laedt_jemand }
 				Knopf { width: Stil.kopfHoehe; height: Stil.kopfHoehe; groesse: Stil.zahnradSymbol; rand: Stil.randFarbe; text: "⚙"; Accessible.name: "Einstellungen"; onGeklickt: Prog.zeige("einstellungen") } }

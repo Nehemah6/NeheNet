@@ -1,6 +1,7 @@
 """Haelt den ganzen Zustand zusammen und fuehrt Aktionen aus. Aufbau von stand() und tun(): docs/SCHNITTSTELLE.md.
 Lange Arbeiten an Spielen laufen nacheinander in einem Faden, die Verbindung prueft ein zweiter."""
 
+import html
 import collections
 import os
 import queue
@@ -885,6 +886,22 @@ class Kern:
         self._leitung_zu = True
         leitung.vergiss()
         self._hinten(verbinden.wechsle, self.ts, self.e.hole("profil_vorher"))
+
+    def tu_abmelden(self, daten):
+        if self.halle:
+            raise Fehler("hauptrechner", "Dieser Rechner stellt die Spiele bereit und bleibt angemeldet.")
+        self._beigetreten = (None, 0)
+
+        def alles():
+            leitung.vergiss()
+            verbinden.melde_ab(self.ts, self.e)
+        self._hinten(alles)
+
+    def tu_geraet_melden(self, daten):
+        """Meldung des Systems, falls das Fenster gerade nicht vorn ist."""
+        if ort := shutil.which("notify-send"):
+            subprocess.Popen([ort, "-a", "Nehe.net", "-i", str(ablage.PROGRAMM / "fenster" / "symbol.svg"), "--", "Neues Gerät wartet", html.escape(f"„{str(daten.get('name'))[:60]}“ braucht noch einen Namen.")],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
     def tu_tailscale_installieren(self, daten):
         self._hinten(verbinden.installiere, self.ts)

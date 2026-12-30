@@ -14,6 +14,7 @@ Dialogfeld {
 	Component.onCompleted: hing = !["verbunden", "hauptrechner"].includes(v.lage) || !!haengt
 	readonly property bool gut: ["verbunden", "hauptrechner"].includes(v.lage) && !haengt
 	onGutChanged: if (gut && hing && !v.beigetreten) zu.restart(); else zu.stop()
+	readonly property bool drin: d.v.netz?.art === "nehenet" && d.v.lage !== "hauptrechner"      // schon angemeldet: keine Einladung noetig
 	readonly property bool stockt: !gut && !fertigHier      // nur dann braucht es Einzelheiten und einen neuen Versuch
 	Timer { id: zu; interval: 1800; onTriggered: if (!d.v.beigetreten) d.geschlossen() }      // klappt es jetzt, geht das Fenster von selbst weg
 	titel: v.text ?? Texte.lagen.verbinde; breite: 880
@@ -34,14 +35,15 @@ Dialogfeld {
 					Knopf { visible: !!r.s.knopf && r.s.knopf.aktion !== "erneut"; haupt: true; text: r.s.knopf?.name ?? ""; enabled: !d.v.arbeitet; onGeklickt: { const k = r.s.knopf; if (k.aktion === "eingabe_schluessel") d.schluessel = true; else if (k.aktion === "eingabe_rechner") d.rechner = true; else Prog.druecke(k) } } } } } }
 	Feld { id: name; visible: d.rechner; width: parent.width; titel: "Name des Rechners, von dem die Spiele kommen"; text: d.v.rechner ?? ""; onFertig: Prog.tun("rechner_setzen", { rechner: text }) }
 	Knopf { visible: d.rechner; text: "Namen übernehmen"; onGeklickt: Prog.tun("rechner_setzen", { rechner: name.text }) }
-	Feld { id: einmal; visible: d.schluessel; width: parent.width; geheim: true; einfuegen: false; titel: "Die ganze Nachricht mit der Einladung"; onFertig: d.verbinde() }
+	Feld { id: einmal; visible: d.schluessel; width: parent.width; mehrzeilig: true; hoehe: 130; einfuegen: false; titel: "Die ganze Nachricht mit der Einladung"; onFertig: d.verbinde() }
 	Row { visible: d.schluessel; spacing: 10
 		Knopf { haupt: true; enabled: !d.v.arbeitet; text: Texte.einfuegen; onGeklickt: einmal.hole() }
 		Knopf { haupt: true; enabled: !d.v.arbeitet; text: "Verbinden"; onGeklickt: { if (einmal.text === "") einmal.hole(); d.verbinde() } } }
 	Schrift { visible: !!d.antwort; width: parent.width; wrapMode: Text.Wrap; color: Stil.fehler; text: d.antwort ? Texte.warnzeichen + d.antwort.text + " " + (d.antwort.schritt ?? "") : "" }
 	knoepfe: [ Knopf { visible: !!d.v.zurueck_moeglich && !d.schluessel; text: "Zurück in mein Netz"; onGeklickt: Prog.tun("zurueck_wechseln") },
 		Knopf { visible: d.stockt && d.v.lage !== "getrennt"; text: d.einzelheiten ? "Weniger" : "Einzelheiten"; onGeklickt: d.einzelheiten = !d.einzelheiten },
-		Knopf { visible: !d.schluessel && d.v.lage !== "hauptrechner"; text: "Mit Einladung beitreten"; onGeklickt: d.schluessel = true },
+		Knopf { visible: d.drin && !d.schluessel && !d.v.arbeitet; text: "Abmelden"; onGeklickt: Prog.frageNach("Von Nehe.net abmelden?", "Installierte Spiele bleiben und lassen sich weiter spielen. Zum Wiederkommen brauchst du eine neue Einladung.", "Abmelden", () => Prog.tun("abmelden"), true) },
+		Knopf { visible: !d.drin && !d.schluessel && d.v.lage !== "hauptrechner"; text: "Mit Einladung beitreten"; onGeklickt: d.schluessel = true },
 		Knopf { visible: d.stockt; text: d.v.arbeitet ? "Prüft …" : "Erneut versuchen"; enabled: !d.v.arbeitet; onGeklickt: Prog.tun("erneut") },
 		Knopf { visible: !d.schluessel && (d.v.lage !== "verbunden" || !!d.v.beigetreten); text: "OK"; haupt: true; onGeklickt: d.geschlossen() } ]
 }

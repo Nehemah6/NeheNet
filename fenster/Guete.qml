@@ -12,7 +12,7 @@ Row {
 	Timer { id: nochmal; interval: 1000; onTriggered: g.miss() }      // nur solange das Fenster offen ist
 	Component.onCompleted: miss()
 	onVisibleChanged: miss()
-	Rectangle { width: 13; height: 13; radius: 7; y: 4; color: !g.m ? Stil.warte : !g.m.online ? Stil.stahlDunkel : g.m.ping === null || (g.voll && g.m.urteil === "langsam") ? Stil.warte : Stil.gut }
+	Rectangle { width: 13; height: 13; radius: 7; y: 4; color: !g.m ? Stil.warte : !g.m.online ? Stil.warte : g.m.ping === null || (g.voll && g.m.urteil === "langsam") ? Stil.warte : Stil.gut }
 	Column { spacing: 2
 		Row { spacing: 10
 			Schrift { visible: g.name !== ""; font.weight: Font.Bold; text: g.name }
@@ -22,5 +22,5 @@ Row {
 		Schrift { visible: g.voll && text !== ""; width: Math.min(implicitWidth, (g.parent?.width ?? 600) - 24); wrapMode: Text.Wrap; font.pixelSize: Stil.klein; color: Stil.textLeise
 			text: { const m = g.m; if (!g.voll || !m?.online || m.ping === null || m.ping === undefined) return g.voll && m?.ip ? "IP " + m.ip : ""
 				return ["IP " + m.ip, m.weg === "umweg" ? "über einen Zwischenserver" + (m.server ? " (" + m.server + ")" : "") + ", das bremst" : "direkt verbunden" + (m.ueber ? " über " + m.ueber : ""), m.bis - m.von > 5 ? "schwankt von " + m.von + " bis " + m.bis + " ms" : "gleichmäßig",
-					m.verloren ? m.verloren + " von 3 Antworten fehlen" : "nichts verloren", m.tempo > 1e5 ? "gerade " + Texte.tempo(m.tempo) : "", m.gesendet > 1e6 ? Texte.menge(m.gesendet) + " geschickt" : ""].filter(x => x).join("  ·  ") } } }
+					m.verloren ? m.verloren + " von 3 Antworten fehlen" : "nichts verloren", m.tempo > 1e5 ? "Upload " + Texte.tempo(m.tempo) : "", m.gesendet > 1e6 ? Texte.menge(m.gesendet) + " geschickt" : ""].filter(x => x).join("  ·  ") } } }
 }
