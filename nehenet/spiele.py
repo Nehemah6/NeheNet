@@ -172,7 +172,7 @@ class Spiele:
             raise Fehler("laeuft_schon", "Das Spiel läuft schon.")
         programm = pruefen.im_ordner(ordner, start[0])
         if not programm.is_file():
-            raise Fehler("start_fehlt", "Das Startprogramm des Spiels fehlt.", "Im Zahnrad „Reparieren“ klicken.")
+            raise Fehler("start_fehlt", "Das Startprogramm des Spiels fehlt.", "Neben „Spielen“ auf das Zeichen mit den Reglern klicken, dann auf „Reparieren“.")
         if not os.access(programm, os.X_OK):
             programm.chmod(programm.stat().st_mode | 0o755)
         p = self.prozesse[kennung] = _starte([str(programm), *start[1:]], ordner, f"spiel-{kennung}")

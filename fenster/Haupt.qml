@@ -55,7 +55,7 @@ Window {
 					Knopf { width: 56; height: Stil.kopfHoehe; zeichen: "code"; zeichenGroesse: 34; rand: Stil.randFarbe; haupt: w.entwickler; Accessible.name: "Entwicklerseite"; onGeklickt: Prog.tun("ansicht", { ansicht: "entwickler" }) } }
 				Verbindungszeichen {}
 				Neustart { laedtJemand: !!w.halten.laedt_jemand }
-				Knopf { width: Stil.kopfHoehe; height: Stil.kopfHoehe; groesse: Stil.zahnradSymbol; rand: Stil.randFarbe; text: "⚙"; Accessible.name: "Einstellungen"; onGeklickt: Prog.zeige("einstellungen", { spiel: w.spiel?.id ?? "" }) } }
+				Knopf { width: Stil.kopfHoehe; height: Stil.kopfHoehe; groesse: Stil.zahnradSymbol; rand: Stil.randFarbe; text: "⚙"; Accessible.name: "Einstellungen"; onGeklickt: Prog.zeige("einstellungen") } }
 			Column { anchors { left: leiste.right; right: parent.right; top: parent.top; leftMargin: Stil.rand; rightMargin: Stil.rand; topMargin: 92 } spacing: 8
 				component Meldung: Kante { id: m; property string text; property bool schlimm: false; default property alias knoepfe: mk.data; width: parent.width; height: Math.max(58, mt.implicitHeight + 24); oben: Stil.flaeche; unten: Stil.flaeche; rand: schlimm ? Stil.fehler : Stil.linie
 					Schrift { id: mt; anchors { left: parent.left; leftMargin: 18; right: mk.left; rightMargin: 12; verticalCenter: parent.verticalCenter } wrapMode: Text.Wrap; text: (m.schlimm ? Texte.warnzeichen : "") + m.text }
@@ -68,7 +68,7 @@ Window {
 			Schrift { anchors { right: parent.right; rightMargin: Stil.rand + 18; bottom: parent.bottom; bottomMargin: 10 } font.pixelSize: 12; color: Stil.textLeise; text: Prog.stand?.programm?.fassung ?? "" }
 		}
 		Loader { id: dl; anchors.fill: parent; focus: true; active: Prog.dialog !== ""
-			source: ({ verbindung: "DlgVerbindung.qml", einstellungen: "DlgEinstellungen.qml", ordner: "DlgOrdner.qml", erster: "DlgErster.qml", frage: "DlgFrage.qml", hinweis: "DlgHinweis.qml", bericht: "DlgBericht.qml", besitzer: "DlgBesitzer.qml", freigeben: "DlgFreigeben.qml", person: "DlgPerson.qml", einladen: "DlgEinladen.qml", editor: "DlgEditor.qml", anmelden: "DlgAnmelden.qml", reste: "DlgReste.qml", speicher: "DlgSpeicher.qml" })[Prog.dialog] ?? ""
+			source: ({ verbindung: "DlgVerbindung.qml", einstellungen: "DlgEinstellungen.qml", spiel: "DlgSpiel.qml", ordner: "DlgOrdner.qml", erster: "DlgErster.qml", frage: "DlgFrage.qml", hinweis: "DlgHinweis.qml", bericht: "DlgBericht.qml", besitzer: "DlgBesitzer.qml", freigeben: "DlgFreigeben.qml", person: "DlgPerson.qml", einladen: "DlgEinladen.qml", editor: "DlgEditor.qml", anmelden: "DlgAnmelden.qml", reste: "DlgReste.qml", speicher: "DlgSpeicher.qml" })[Prog.dialog] ?? ""
 			onLoaded: item.forceActiveFocus() }
 		Connections { target: dl.item; ignoreUnknownSignals: true; function onGeschlossen() { Prog.dialog = "" } }
 		Tutorial { id: tutorial; anchors.fill: parent; ziel: seite.hauptknopf; spiel: w.spiel; entwickler: w.entwickler }

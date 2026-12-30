@@ -17,8 +17,10 @@ Item {
 			Timer { id: zeit; interval: 3500; onTriggered: sehen.aktuell = false }
 			RotationAnimation on rotation { running: !!sehen.n.laeuft; from: 0; to: -360; duration: 1100; loops: Animation.Infinite; onStopped: sehen.rotation = 0 }
 			Schrift { visible: sehen.aktuell && sp.s?.zustand !== "update"; anchors { bottom: parent.top; bottomMargin: 8; horizontalCenter: parent.horizontalCenter } font.pixelSize: Stil.klein; text: "Alles aktuell" } }
+		Knopf { id: regler; visible: !!sp.s?.fassung_da; anchors { right: sehen.left; rightMargin: 12; verticalCenter: sehen.verticalCenter } width: 46; height: 46; zeichen: "regler"; zeichenGroesse: 28
+			Accessible.name: "Spiel verwalten"; onGeklickt: Prog.zeige("spiel", { spiel: sp.s.id }) }
 		Knopf { visible: !!sp.s?.nebenknopf; anchors { right: haupt.right; bottom: haupt.top; bottomMargin: 12 } width: haupt.width; enabled: sp.s?.nebenknopf?.aktiv ?? false; text: (sp.s?.nebenknopf?.name ?? "") + (sp.s?.nebenknopf?.aktiv ? " (vorige Fassung)" : ""); onGeklickt: Prog.druecke(sp.s.nebenknopf, { spiel: sp.s.id }) }
-		Column { anchors { left: parent.left; right: sehen.left; rightMargin: 24; bottom: parent.bottom; bottomMargin: 2 } spacing: 6
+		Column { anchors { left: parent.left; right: regler.visible ? regler.left : sehen.left; rightMargin: 24; bottom: parent.bottom; bottomMargin: 2 } spacing: 6
 			Column { visible: neu.text !== ""; width: parent.width; spacing: 4; bottomPadding: 10
 				Schrift { text: Texte.wasIstNeu; font.weight: Font.Bold; style: Text.Outline; styleColor: Stil.grund }
 				Flickable { id: rolle; width: Math.min(parent.width, 640); height: Math.min(neu.implicitHeight, sp.height * 0.2); contentHeight: neu.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds

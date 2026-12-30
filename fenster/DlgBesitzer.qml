@@ -10,7 +10,7 @@ Dialogfeld {
 	Repeater { model: d.b.spiele?.length ?? 0
 		Zeile { id: z; required property int index; readonly property var s: d.b.spiele?.[index] ?? {}; readonly property bool gleich: s.gepackt === s.freigegeben
 			titel: s.name ?? ""; hilfe: "Gepackt: " + Texte.nummer(s.version, s.gepackt) + "\nFreigegeben: " + (s.freigegeben ? Texte.nummer(s.version_frei, s.freigegeben) : "noch nicht") + (gleich ? "" : "\nDie anderen laden " + (s.freigegeben ? Texte.menge(s.laden_update) : Texte.menge(s.laden_neu)))
-			Knopf { visible: !!z.s.freigegeben; text: "Sperren"; onGeklickt: Prog.frageNach(z.s.name + " sperren?", "Niemand außer dir sieht das Spiel dann noch. Schon Geladenes bleibt bei den anderen spielbar.", "Sperren", () => Prog.tun("sperren", { spiel: z.s.id }), true) }
+			Knopf { visible: !!z.s.freigegeben; text: "Sperren"; onGeklickt: { const id = z.s.id; Prog.frageNach(z.s.name + " sperren?", "Niemand außer dir sieht das Spiel dann noch. Schon Geladenes bleibt bei den anderen spielbar.", "Sperren", () => Prog.tun("sperren", { spiel: id }), true) } }
 			Knopf { haupt: true; enabled: !z.gleich; text: z.gleich ? "Freigegeben" : "Freigeben"; onGeklickt: Prog.zeige("freigeben", { spiel: z.s.id }) } } }
 	Kopf { visible: (d.b.unbekannt?.length ?? 0) > 0; text: "Neue Geräte" }
 	Repeater { model: d.b.unbekannt?.length ?? 0
