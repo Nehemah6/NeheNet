@@ -10,7 +10,7 @@ STUFEN = ((30, "sehr gut"), (80, "gut"), (150, "mäßig"))
 
 
 def lies(ausgabe):
-    """Aus „tailscale ping“: {"ping", "von", "bis": ms, "verloren": Anzahl, "weg": "direkt" | "umweg", "server": Ort des Zwischenservers}, None ohne Antwort."""
+    """Aus „tailscale ping“: {"ping", "von", "bis": ms, "verloren": Anzahl, "weg": "direkt" | "umweg", "server": Ort des Zwischenservers, "ueber": Adresse im Heimnetz oder Internet}, None ohne Antwort."""
     antworten = ANTWORT.findall(ausgabe)
     if not antworten:
         return None
@@ -18,7 +18,8 @@ def lies(ausgabe):
     zeiten = [float(zahl) * (1000 if einheit == "s" else 1) for _, zahl, einheit in antworten]
     server = re.match(r"DERP\((\w+)\)", ueber)
     return {"ping": round(statistics.median(zeiten)), "von": round(min(zeiten)), "bis": round(max(zeiten)), "verloren": max(0, ANZAHL - len(zeiten)),
-            "weg": "umweg" if ueber.startswith(("DERP", "peer-relay")) else "direkt", "server": server and server[1]}
+            "weg": "umweg" if ueber.startswith(("DERP", "peer-relay")) else "direkt", "server": server and server[1],
+            "ueber": None if ueber.startswith(("DERP", "peer-relay")) else ueber.rsplit(":", 1)[0].strip("[]")}
 
 
 def urteil(ping, weg):
@@ -41,15 +42,17 @@ def _zaehler(p):
 def miss(ts, kennung=None, name=None):
     """Einmal messen, dauert zwei bis drei Sekunden: {"online", "ping", "weg", "urteil", "tempo", "gesendet", …}.
     tempo: Bytes je Sekunde waehrend der Messung; gesendet: Bytes dorthin, seit Tailscale laeuft."""
-    nichts = {"online": False, "ping": None, "weg": None, "urteil": None, "tempo": None, "gesendet": None}
-    vorher = geraet(ts.stand(), kennung, name)
+    nichts = {"online": False, "ping": None, "weg": None, "urteil": None, "tempo": None, "gesendet": None, "ip": None, "eigene_ip": None}
+    stand = ts.stand()
+    vorher = geraet(stand, kennung, name)
     beginn = time.monotonic()
     ip = next(iter((vorher or {}).get("TailscaleIPs") or []), None)
+    nichts.update(ip=ip, eigene_ip=next(iter((stand.get("Self") or {}).get("TailscaleIPs") or []), None))
     if not ip or not vorher.get("Online"):
         return nichts
     w = lies(ts.rufe("ping", f"--c={ANZAHL}", "--timeout=2s", "--until-direct=false", ip, frist=12).stdout)
     if not w:
         return {**nichts, "online": True, "urteil": "keine Antwort"}
     dauer, nachher = time.monotonic() - beginn, geraet(ts.stand(), kennung, name) or vorher
-    return {"online": True, **w, "urteil": urteil(w["ping"], w["weg"]), "tempo": round(max(0, _zaehler(nachher) - _zaehler(vorher)) / max(dauer, 0.1)),
+    return {**nichts, "online": True, **w, "urteil": urteil(w["ping"], w["weg"]), "tempo": round(max(0, _zaehler(nachher) - _zaehler(vorher)) / max(dauer, 0.1)),
             "gesendet": nachher.get("TxBytes")}

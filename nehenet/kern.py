@@ -121,7 +121,7 @@ class Kern:
         leitung.oeffne(self.ts, None if self.halle else self.e.hole("profil_nehenet"))
         if erstes or not getattr(self, "_waechter", False):
             self._waechter = True
-            leitung.starte_waechter(selbst.startbefehl())
+            leitung.starte_waechter()
 
     def schliessen(self):
         """Haelt Laufendes an; es geht beim naechsten Start weiter. Beim Neustart mit neuer Fassung bleibt die Leitung."""

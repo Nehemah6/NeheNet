@@ -12,7 +12,7 @@ Dialogfeld {
 		if (a.ok) { k.text = ""; nachricht.text = a.nachricht; return }
 		d.fehler = a.text + " " + (a.schritt ?? ""); if (["zugang_ungueltig", "zugang_rechte", "zugang_fehlt"].includes(a.code)) d.einrichten = true }) }
 	Component.onCompleted: if (!einrichten) hole("")
-	Zwischenablage { id: ab; achten: d.einrichten && !d.fertig && !d.laeuft; onGefunden: t => k.text = t }
+	Zwischenablage { id: ab; achten: d.einrichten && !d.fertig && !d.laeuft; onGefunden: t => { if (!Prog.besitzer.hier) k.text = t; else if (/tskey-client-/.test(t)) k.text = t.match(/tskey-client-[A-Za-z0-9-]+/)[0] } }      // eine alte Einladung in der Zwischenablage ergaebe eine Nachricht mit verbrauchtem Schluessel
 	Schaubild { anchors.horizontalCenter: parent.horizontalCenter; art: d.fertig || !d.einrichten ? "einladen" : "schluessel" }
 	Schrift { visible: d.laeuft; text: "Einladung wird erstellt …"; color: Stil.textLeise }
 	Schrift { visible: d.einrichten && !d.fertig; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.25; textFormat: Text.StyledText

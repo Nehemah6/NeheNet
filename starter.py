@@ -21,12 +21,30 @@ def rufe(ordner):
     return subprocess.run([sys.executable, "-m", "nehenet", *sys.argv[1:]], cwd=ordner, env={**os.environ, "PYTHONPATH": str(ordner), "PYTHONDONTWRITEBYTECODE": "1"}).returncode
 
 
+def zahlen(name):
+    teile = name.split(".")
+    return tuple(int(t) for t in teile) if len(teile) == 3 and all(t.isdigit() for t in teile) else None
+
+
+def heile():
+    """Zeigt „aktuell“ auf eine Fassung, die es nicht gibt, gilt die neueste vorhandene."""
+    if (HIER / lies("aktuell") / "nehenet").is_dir():
+        return
+    da = [o.name for o in HIER.iterdir() if zahlen(o.name) and (o / "nehenet").is_dir()]
+    if da:
+        (HIER / "aktuell").write_text(max(da, key=zahlen) + "\n", encoding="utf-8")
+
+
 def main():
     if sys.version_info < (3, 12):
         print("Nehe.net braucht Python 3.12 oder neuer.", file=sys.stderr)
         return 1
     if not lies("aktuell"):
         return rufe(HIER)
+    heile()
+    if "--leitung" in sys.argv:      # laeuft neben dem Fenster: nie ueber die Fassung urteilen, das macht nur der Start mit Fenster
+        name, vorige = lies("aktuell"), lies("vorige")
+        return rufe(HIER / (vorige if not (HIER / name / ".laeuft").exists() and vorige and (HIER / vorige / "nehenet").is_dir() else name))
     while True:
         name, vorige = lies("aktuell"), lies("vorige")
         ordner = HIER / name

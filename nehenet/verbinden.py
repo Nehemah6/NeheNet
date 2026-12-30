@@ -294,7 +294,7 @@ def deute(ausgabe):
     if re.search(r"requested tags|tags? .*(not permitted|invalid)", a):
         return Fehler("schluessel_kennzeichen", "Das Kennzeichen am Schlüssel ist bei Tailscale nicht erlaubt.", "Der Gastgeber muss es in der Zugriffsregel unter „tagOwners“ eintragen.")
     if re.search(r"invalid key|not valid|does not exist|unable to validate|key not found|invalid auth", a):
-        return Fehler("schluessel_falsch", "Tailscale kennt diesen Schlüssel nicht. Meist ist er falsch kopiert oder wurde gelöscht.", "Die ganze Nachricht noch einmal kopieren. Klappt es wieder nicht, einen neuen geben lassen.")
+        return Fehler("schluessel_falsch", "Diese Einladung gilt nicht mehr. Meist wurde sie schon einmal benutzt, jede gilt nur einmal.", "Vom Gastgeber eine neue geben lassen.")
     if re.search(r"no such host|dial tcp|timeout|timed out|deadline|unreachable|connection refused", a) or not a.strip():
         return Fehler("anmelden_netz", "Tailscale hat beim Anmelden seinen Server nicht erreicht.", "Internetverbindung prüfen, dann mit demselben Schlüssel erneut versuchen.")
     return Fehler("anmelden", "Tailscale hat die Anmeldung abgelehnt.", "Bericht kopieren und schicken.")

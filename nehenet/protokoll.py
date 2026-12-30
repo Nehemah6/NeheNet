@@ -19,6 +19,7 @@ letzte = collections.deque(maxlen=60)
 
 _MUSTER = [
     (re.compile(r"tskey-[\w-]+", re.I), "<Schlüssel>"),
+    (re.compile(r"\bk[A-Za-z0-9]{6,20}CNTRL\b"), "<Schlüssel>"),
     (re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)*"), "<Konto>"),
     (re.compile(r"\b[\w-]+(\.[\w-]+)*\.ts\.net\b\.?", re.I), "<Rechner>"),
     (re.compile(r"\b[\w-]+\.beta\.tailscale\.net\b", re.I), "<Rechner>"),

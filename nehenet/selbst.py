@@ -148,7 +148,13 @@ def entpacke(roh, ziel):
 def bestaetige():
     """Diese Fassung laeuft: Marke setzen, starter.py nachziehen, aeltere Fassungen bis auf die vorige loeschen."""
     ordner = programmordner()
-    if not ordner or (ablage.PROGRAMM / ".laeuft").exists():
+    if not ordner:
+        return
+    genannt = (ordner / "aktuell").read_text(encoding="utf-8").strip()
+    if genannt != ablage.PROGRAMM.name and (not (ordner / genannt / "nehenet").is_dir() or zahlen(genannt) < zahlen(FASSUNG)):
+        ablage.schreib(ordner / "aktuell", ablage.PROGRAMM.name + "\n")
+        (ablage.PROGRAMM / ".schlecht").unlink(missing_ok=True)
+    if (ablage.PROGRAMM / ".laeuft").exists():
         return
     (ablage.PROGRAMM / ".laeuft").touch()
     if (ablage.PROGRAMM / "starter.py").is_file():

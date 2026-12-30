@@ -9,6 +9,7 @@ import fcntl
 import os
 import shutil
 import subprocess
+import sys
 import time
 
 from . import ablage, protokoll, spiele, verbinden
@@ -112,8 +113,9 @@ def _wache(ts, pause, geduld):
         time.sleep(pause)
 
 
-def starte_waechter(startbefehl):
-    subprocess.Popen([*startbefehl, "--leitung", "wache"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+def starte_waechter():
+    """Mit dieser Fassung, nicht ueber starter.py: der hielte eine neue Fassung sonst fuer gescheitert, solange ihr Fenster noch nicht da ist."""
+    subprocess.Popen([sys.executable, "-m", "nehenet", "--leitung", "wache"], cwd=ablage.PROGRAMM, env={**os.environ, "PYTHONPATH": str(ablage.PROGRAMM), "PYTHONDONTWRITEBYTECODE": "1"}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def einheit(startbefehl):
